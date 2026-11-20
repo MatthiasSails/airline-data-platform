@@ -61,7 +61,10 @@ See [ADR 012](docs/adr/012-github-flow-branch-merge.md) for branching and merge 
 **Coding standards:**
 - Python 3.12+, type hints, `pathlib`, logging instead of `print()`.
 - **Raw SQL via psycopg2, not an ORM** ([ADR 002](docs/adr/002-psycopg2.md)) — transparency over abstraction.
-- Keep it simple: no Kubernetes, no microservices, no premature optimization (it's a learning project).
+- Keep it simple: no microservices, no premature optimization (it's a learning project).
+- **Kubernetes is in scope since 2026-11-20.** The project for the second Liora bootcamp (Cloud
+  Engineering) is to rebuild this app so it runs on Kubernetes on AWS. The earlier "no Kubernetes"
+  rule belonged to the first bootcamp's MVP scope and no longer applies.
 - New diagrams in Markdown + Mermaid.
 
 **`docs/architecture/` describes current state only:**
