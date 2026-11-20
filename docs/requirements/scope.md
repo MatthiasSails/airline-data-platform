@@ -81,6 +81,6 @@ These were considered and explicitly excluded:
 |---|---|---|
 | Machine learning as a core feature | Mentor: ML performance not evaluated | [source/mentor_update_nicolas.md](source/mentor_update_nicolas.md) |
 | Lufthansa API as data source | No API key available; Liora cannot provide | [ADR 004](../adr/004-mongo-as-multisource-hub.md) |
-| Kubernetes deployment | Docker Compose sufficient for MVP | — |
+| ~~Kubernetes deployment~~ | Docker Compose was sufficient for the first bootcamp's MVP. **Lifted 2026-11-20:** a container orchestrator (ECS or EKS) is the goal of the second bootcamp (Cloud Engineering) | [CLAUDE.md](../../CLAUDE.md) |
 | Real-time Kafka streaming | Only if MVP is stable and time permits | — |
 | Neo4j route graph | Out of scope; mentioned as future extension | — |
