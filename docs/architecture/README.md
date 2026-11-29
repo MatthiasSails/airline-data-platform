@@ -6,6 +6,17 @@ page describes the system **as it currently runs**; future work is tracked as dr
 [GitHub Project](https://github.com/users/MatthiasSails/projects/1), not here. The pipeline code
 lives in the top-level code modules, each with its own README.
 
+The application runs on **two platforms side by side**: the full pipeline on an AWS Lightsail VM
+under Portainer GitOps, and the Gold serving layer (API, Dash map, landing page) on an Amazon EKS
+cluster. Why the split exists: [ADR 021](../adr/021-container-platform-and-database.md).
+
+| View | Section |
+|---|---|
+| Application components | [Bronze](#bronze--raw-landing-zone) · [Silver](#silver--normalized-layer) · [Gold](#gold--consumption-api--dashboards) |
+| CI/CD pipeline | [CI/CD pipeline](#cicd-pipeline) |
+| Infrastructure | [Infrastructure — VM](#infrastructure--vm) · [Infrastructure — AWS for EKS](#infrastructure--aws-for-eks) |
+| Kubernetes architecture | [Kubernetes (EKS)](#kubernetes-eks) |
+
 **Related:**
 - [silver-layer-er.md](silver-layer-er.md) — Silver-layer ER diagram (relational model)
 - [../adr/](../adr/) — Architecture Decision Records (why)
@@ -101,10 +112,13 @@ graph LR
 > via the Cloudflare Tunnel — no reverse proxy on the VM. Endpoint scope for both:
 > positions/aircraft/airline only — no route or delay analytics, since the live States feed has no
 > origin/destination or scheduled times.
+>
+> The same `gold-api`, `gold-dashboard` and `landing` images also run on EKS, behind their own
+> Cloudflare Tunnel — see [Kubernetes (EKS)](#kubernetes-eks).
 
 ---
 
-## Deployment
+## Deployment — VM (Portainer GitOps)
 
 Data stores are **managed cloud services** (MongoDB Atlas, Supabase Postgres); every application
 service runs as a **Docker container** on a dedicated VM, deployed the same way: **Portainer
@@ -144,10 +158,10 @@ graph TB
 
 ---
 
-## Infrastructure
+## Infrastructure — VM
 
 The actual resources — data stores, compute, network — and how they connect. Independent of which
-deployment path put a given container there (see [Deployment](#deployment) above). Split into two
+deployment path put a given container there (see [Deployment](#deployment--vm-portainer-gitops) above). Split into two
 diagrams on purpose: one combined graph of data-store connections *and* network exposure becomes an
 unreadable tangle of crossing lines, so **data connectivity** and **network exposure** are shown
 separately.
@@ -215,4 +229,210 @@ graph LR
 - **Cloudflare Tunnel** (`cloudflared`) makes an outbound-only connection to the Cloudflare edge;
   no inbound ports are open on the VM. The edge maps each subdomain (`airline-dashboard.`,
   `airlive.`, `airline.`) to the matching local service.
+
+---
+
+## Infrastructure — AWS for EKS
+
+Cluster `airline-hello` in `eu-central-1`, built by eksctl from
+[`k8s/hello/cluster.yaml`](../../k8s/hello/cluster.yaml); the Cloudflare side and the CI deploy
+role are Terraform ([`infra/eks-hello-tunnel/`](../../infra/eks-hello-tunnel/README.md),
+[`infra/eks-deploy-role/`](../../infra/eks-deploy-role/README.md)). The cluster is built and
+deleted on demand with `k8s/hello/up.sh` / `down.sh`; the resources outside the VPC box below
+survive a deletion.
+
+```mermaid
+graph TB
+    subgraph AWS["AWS account, eu-central-1"]
+        CP["EKS control plane<br/>Kubernetes 1.37, AWS-managed<br/>public API endpoint, IAM-gated"]
+        subgraph VPC["VPC 192.168.0.0/16"]
+            IGW["Internet gateway<br/>no NAT gateway"]
+            subgraph AZA["AZ A, public subnet"]
+                N1["EC2 t3.medium<br/>node 1"]
+            end
+            subgraph AZB["AZ B, public subnet"]
+                N2["EC2 t3.medium<br/>node 2"]
+            end
+        end
+        SSM["SSM Parameter Store<br/>/airline/gold-api/DATABASE_URL"]
+        IAMESO["IAM role airline-hello-external-secrets<br/>(Pod Identity)"]
+        IAMCI["IAM role github-actions-eks-deploy<br/>+ GitHub OIDC provider"]
+    end
+    GH["GitHub Actions"]
+    CF["Cloudflare<br/>tunnel airline-eks-hello + DNS"]
+    SUPA["Supabase Postgres<br/>session pooler, IPv4"]
+    GHCR["GHCR<br/>public images"]
+
+    N1 --- CP
+    N2 --- CP
+    N1 --> IGW
+    N2 --> IGW
+    IGW -->|outbound| CF
+    IGW -->|outbound| SUPA
+    IGW -->|image pull| GHCR
+    IAMESO -.->|read| SSM
+    GH -->|OIDC token| IAMCI
+    IAMCI -.->|access entry| CP
+
+    style CP fill:#FF9900,color:#000
+    style N1 fill:#0066CC,color:#fff
+    style N2 fill:#0066CC,color:#fff
+    style SSM fill:#FF6B35,color:#fff
+    style IAMESO fill:#475569,color:#fff
+    style IAMCI fill:#475569,color:#fff
+    style CF fill:#475569,color:#fff
+```
+
+- **Managed node group, 2 × t3.medium in two AZs.** The node size is set by the VPC CNI's pod
+  limit (17 pods on a t3.medium, 11 on a t3.small), not by CPU or memory. The images are amd64
+  only, hence x86 instances.
+- **Public subnets, no NAT gateway, no load balancer.** Nodes reach the internet through the
+  internet gateway; nothing listens for inbound traffic, because `cloudflared` dials out. This
+  avoids the NAT gateway and load balancer hourly fees.
+- **IPv4 cluster.** Supabase's direct connection is IPv6-only, so gold-api uses the IPv4 session
+  pooler. The ETL, which uses the direct connection, stays on the VM.
+- **IAM access:** the CI role and the console admin reach the API server through EKS access
+  entries, each bound to an AWS-managed access policy (edit in `default`, cluster admin).
+- **Cost:** about 0.21 USD per hour while running (control plane 0.10, two nodes 0.096, public
+  IPv4 and EBS the rest).
+
+---
+
+## Kubernetes (EKS)
+
+What runs inside the cluster. All application objects are in namespace `default`, defined in
+[`k8s/hello/`](../../k8s/hello/); the two Helm releases have their own namespaces.
+
+```mermaid
+graph TB
+    EDGE["Cloudflare edge<br/>HTTPS, two public hostnames"]
+
+    subgraph NSDEF["namespace default"]
+        CFD["Deployment cloudflared<br/>2 replicas, PDB"]
+        subgraph WEB["landing"]
+            LANDD["Deployment landing<br/>2 replicas, PDB"]
+            LANDS["Service landing<br/>ClusterIP :80"]
+        end
+        subgraph GOLD["airlive"]
+            DASHD["Deployment gold-dashboard<br/>2 replicas, PDB"]
+            DASHS["Service gold-dashboard<br/>ClusterIP :8050"]
+            APID["Deployment api<br/>2 replicas, PDB"]
+            APIS["Service api<br/>ClusterIP :8000"]
+        end
+        SEC1["Secret gold-api-db"]
+        SEC2["Secret cloudflared-token"]
+        ES["ExternalSecret gold-api-db"]
+    end
+
+    subgraph NSESO["namespace external-secrets (Helm)"]
+        ESO["External Secrets Operator"]
+        CSS["ClusterSecretStore<br/>aws-parameter-store"]
+    end
+
+    SSM["SSM Parameter Store"]
+    SUPA["Supabase Postgres"]
+
+    EDGE <-->|outbound tunnel| CFD
+    CFD --> LANDS --> LANDD
+    CFD --> DASHS --> DASHD
+    DASHD -->|every 45 s| APIS --> APID
+    APID -->|read map1| SUPA
+    SEC1 -.->|env DATABASE_URL| APID
+    SEC2 -.->|env TUNNEL_TOKEN| CFD
+    ES --> ESO
+    ESO --> CSS
+    CSS -->|Pod Identity| SSM
+    ESO -->|writes| SEC1
+
+    style EDGE fill:#475569,color:#fff
+    style SSM fill:#FF6B35,color:#fff
+    style SUPA fill:#FF6B35,color:#fff
+    style NSDEF fill:#E8F0FE,color:#000
+    style NSESO fill:#F3E8FD,color:#000
+```
+
+The diagram shows the request path and the secret flow. Two more namespaces run beside it with no
+connection to that path:
+
+| Namespace | Runs | Installed by |
+|---|---|---|
+| `default` | the application (diagram above) | `deploy-eks.yml`; `gold-secret.yaml` and the tunnel token by `up.sh` |
+| `external-secrets` | External Secrets Operator (controller, webhook, cert controller) | Helm, `up.sh` step 4 |
+| `monitoring` | Prometheus, Grafana, kube-state-metrics, node-exporter (DaemonSet), Prometheus operator | Helm, `up.sh` step 8 |
+| `kube-system` | system components: VPC CNI, kube-proxy, CoreDNS, metrics-server, Pod Identity agent | eksctl |
+
+| Object | Purpose |
+|---|---|
+| Deployments `landing`, `api`, `gold-dashboard`, `cloudflared` | 2 replicas each, readiness and liveness probes, CPU/memory requests and memory limits |
+| Services (`ClusterIP` only) | stable cluster-internal names; `gold-dashboard` calls `http://api:8000`, resolved by CoreDNS |
+| PodDisruptionBudgets (`minAvailable: 1`) | a node drain or node-group replacement takes one pod per Deployment at a time |
+| Secret `gold-api-db` | created and refreshed hourly by the ExternalSecret from SSM; never in git |
+| Secret `cloudflared-token` | created by `up.sh` from the Terraform output |
+| External Secrets Operator | Helm chart 2.15.0; its ServiceAccount assumes an IAM role through Pod Identity, so no AWS key is stored in the cluster |
+| kube-prometheus-stack | Helm chart 94.2.2, cut down to three scrape jobs, 12 h retention in an `emptyDir`, no Alertmanager — see [`k8s/monitoring/README.md`](../../k8s/monitoring/README.md) |
+
+- **Request path:** browser → Cloudflare → `cloudflared` pod → `gold-dashboard` Service → pod. The
+  Dash server polls the API Service server-side; the API itself has no public hostname.
+- **The CI role only touches built-in kinds in `default`.** The ExternalSecret is a CRD object and
+  is applied by `up.sh` with admin rights ([`k8s/hello/gold-secret.yaml`](../../k8s/hello/gold-secret.yaml)).
+- **Not used:** an Ingress controller (the tunnel replaces it), ConfigMaps for application
+  configuration (the few settings are plain env vars in the manifests), persistent volumes.
+
+---
+
+## CI/CD pipeline
+
+One build per commit, two ways of getting it into production: EKS is **pushed** to by GitHub
+Actions, the VM **pulls** on Portainer's 5-minute poll.
+
+```mermaid
+graph TB
+    DEV["Feature branch"] -->|pull request| PR["PR checks"]
+    subgraph PRCHK["On the pull request"]
+        B1["build-push.yml<br/>7 images :pr-N, :sha-x"]
+        T1["tests.yml<br/>pytest"]
+    end
+    PR --> B1
+    PR --> T1
+    B1 --> GHCR
+    T1 --> MERGE
+    B1 --> MERGE["Squash merge<br/>to main"]
+
+    MERGE --> B2["build-push.yml<br/>images :latest, :sha-x"]
+    B2 --> GHCR["GHCR"]
+    B2 -->|workflow_run: success| DEP["deploy-eks.yml"]
+
+    subgraph EKSDEP["Push to EKS"]
+        DEP -->|OIDC token| STS["AWS STS<br/>role github-actions-eks-deploy"]
+        STS --> KUBE["kubectl apply<br/>rollout restart<br/>rollout status"]
+    end
+    KUBE --> EKS["EKS cluster<br/>namespace default"]
+    GHCR -->|pull :latest| EKS
+
+    subgraph VMDEP["Pull to the VM"]
+        POLL["Portainer GitOps<br/>polls main every 5 min"]
+    end
+    MERGE -.-> POLL
+    POLL --> VM["Lightsail VM<br/>Docker stacks"]
+    GHCR -->|pull :latest| VM
+
+    style GHCR fill:#475569,color:#fff
+    style EKS fill:#FF9900,color:#000
+    style VM fill:#0066CC,color:#fff
+```
+
+- **Gate:** a red build or test check blocks the merge; there is no second reviewer
+  ([ADR 020](../adr/020-solo-maintainer-review-gate.md)). The pipeline has no lint step and the
+  unit tests cover the ETL only.
+- **No build race on EKS:** `deploy-eks.yml` starts from the *finished* main build, so the
+  restarted pods pull the image that was just pushed. A manifest-only change triggers it directly
+  (`push` on `k8s/hello/*.yaml`).
+- **Build race on the VM:** Portainer reacts to the commit, not to the build, and can pull the
+  previous `:latest`. The force-redeploy step is in
+  [`deployment/scripts/README.md`](../../deployment/scripts/README.md).
+- **Trust boundary:** the deploy role trusts OIDC tokens from runs on `main` only, so a pull
+  request cannot deploy. The rollout keeps two pods ready (`maxSurge 1`, `maxUnavailable 0`).
+- **Q environment:** on a pull request, `build-push.yml` also points the Q stacks at the PR's
+  images and `q-reset.yml` resets them after the merge. The Q VM is currently deleted, so both
+  jobs skip with a notice ([`deployment/README.md`](../../deployment/README.md#q-environment-pr-previews)).
 

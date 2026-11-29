@@ -6,7 +6,7 @@ next to the code, in each module's own README.
 
 | Path | Purpose |
 |---|---|
-| [requirements/](requirements/) | Scope, timeline, original assignment (`source/`) |
+| [requirements/](requirements/) | Scope, timeline, original assignment (`source/`); Cloud Engineering requirements and status |
 | [adr/](adr/) | Architecture Decision Records — *why* the design looks like it does |
 | [architecture/](architecture/) | Data flow, Silver ER model, diagrams |
 | [data-sources/](data-sources/) | External API references (OpenSky, adsb.lol, market overview) |
