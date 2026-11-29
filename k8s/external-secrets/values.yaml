@@ -1,0 +1,24 @@
+# External Secrets Operator — Helm values for the EKS hello-world cluster.
+#
+# Install / upgrade (chart version pinned; 2.15.0 released 2026-11-10):
+#   helm repo add external-secrets https://charts.external-secrets.io
+#   helm upgrade --install external-secrets external-secrets/external-secrets \
+#     --version 2.15.0 -n external-secrets --create-namespace \
+#     -f k8s/external-secrets/values.yaml
+#
+# AWS access comes from EKS Pod Identity: the association for the ServiceAccount
+# external-secrets/external-secrets is defined in k8s/hello/cluster.yaml (iam section).
+# No AWS keys are stored in the cluster.
+
+installCRDs: true
+
+serviceAccount:
+  name: external-secrets   # must match the Pod Identity association
+
+# Controller, webhook and cert-controller stay at their chart defaults (1 replica each).
+# The webhook validates ExternalSecret / SecretStore objects on `kubectl apply`;
+# the cert-controller issues and rotates the TLS certificate the webhook needs.
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi

@@ -1,0 +1,74 @@
+# Landing page on the EKS "hello world" cluster (see cluster.yaml).
+#
+# Apply:   kubectl apply -f k8s/hello/landing.yaml
+# Remove:  kubectl delete -f k8s/hello/landing.yaml
+#
+# Static nginx page, no database and no secrets -> the smallest useful showcase.
+
+# Deployment: the desired state "2 copies of this container". The controller manager
+# keeps that number; a deleted or crashed pod is replaced automatically.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: landing
+  labels:
+    app: landing
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: landing
+  template:
+    metadata:
+      labels:
+        app: landing
+    spec:
+      containers:
+        - name: landing
+          image: ghcr.io/matthiassails/airline-landing:latest  # public on GHCR, amd64
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          readinessProbe:        # only send traffic once nginx answers
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+          livenessProbe:         # restart the container if nginx stops answering
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 15
+          resources:
+            requests:            # what the scheduler reserves on a node
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+---
+# PodDisruptionBudget: voluntary evictions (node drain, node group replacement) may take
+# only one pod at a time, so the page stays up while nodes are swapped.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: landing
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: landing
+---
+# Service: one stable, cluster-internal address in front of the changing pods
+# (landing.default.svc.cluster.local). Public traffic arrives through the Cloudflare
+# Tunnel (cloudflared.yaml), so no AWS load balancer and no open port are needed.
+apiVersion: v1
+kind: Service
+metadata:
+  name: landing
+spec:
+  type: ClusterIP
+  selector:
+    app: landing
+  ports:
+    - port: 80
+      targetPort: 80
