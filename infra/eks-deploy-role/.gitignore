@@ -1,0 +1,11 @@
+# Terraform state contains the AWS account id and resource ARNs — never commit.
+*.tfstate
+*.tfstate.*
+.terraform/
+# Saved plans (terraform plan -out) carry the same values as the state
+*.tfplan
+# NOTE: .terraform.lock.hcl is deliberately NOT ignored — it pins provider
+# hashes (like package-lock.json) and should be committed.
+
+# Variable values, should any ever be needed locally
+*.tfvars
