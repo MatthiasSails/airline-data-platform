@@ -1,0 +1,48 @@
+# EKS "hello world" cluster for the container-orchestrator MVP (bootcamp 2).
+#
+# Create:  AWS_PROFILE=eks eksctl create cluster -f k8s/hello/cluster.yaml
+# Delete:  AWS_PROFILE=eks eksctl delete cluster -f k8s/hello/cluster.yaml
+#
+# Short-lived by design: delete it at the end of the session, the control plane
+# and the nodes are billed per hour whether anything runs on them or not.
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: airline-hello
+  region: eu-central-1
+  version: "1.37"            # Kubernetes version of the control plane
+  tags:                      # propagated to the AWS resources -> visible in Cost Explorer
+    purpose: eks-mvp
+    project: airline-data-platform
+
+# eksctl announced that Auto Mode becomes its default. Pin the classic setup
+# (managed node group + managed networking add-ons) so this file keeps meaning the same.
+autoModeConfig:
+  enabled: false
+
+# Network: eksctl creates its own VPC with a public and a private subnet per AZ.
+vpc:
+  cidr: 192.168.0.0/16
+  nat:
+    gateway: Disable         # nodes sit in public subnets and use the internet gateway,
+                             # so a NAT gateway would only add cost
+  clusterEndpoints:
+    publicAccess: true       # kubectl from the Mac reaches the API server over the internet;
+    privateAccess: false     # access is still gated by IAM
+
+# Data plane: the worker nodes (EC2 instances in this account, managed by EKS).
+managedNodeGroups:
+  - name: ng-hello
+    instanceType: t3.medium  # x86: the GHCR images are built for amd64 only
+    amiFamily: AmazonLinux2023
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 2
+    volumeSize: 20           # GB of EBS (gp3) per node
+    volumeType: gp3
+    privateNetworking: false # public subnets, see vpc.nat above
+    ssh:
+      allow: false
+    tags:
+      purpose: eks-mvp
