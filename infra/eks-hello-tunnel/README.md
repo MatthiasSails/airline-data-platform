@@ -8,11 +8,13 @@ runs as pods inside the cluster, so the cluster needs no load balancer and no op
 
 | Question | Command (from the repo root) |
 |---|---|
+| Build / tear down the whole cluster | `k8s/hello/up.sh` / `k8s/hello/down.sh` — the rows below are the single steps they run |
 | Plan / apply | `CLOUDFLARE_API_TOKEN=$(security find-generic-password -s cloudflare_airline_tunnel_token -w) terraform -chdir=infra/eks-hello-tunnel plan` (then `apply`) |
 | Put the connector token into the cluster | `terraform -chdir=infra/eks-hello-tunnel output -raw tunnel_token \| kubectl create secret generic cloudflared-token --from-file=token=/dev/stdin --dry-run=client -o yaml \| kubectl apply -f -` |
 | Deploy connector + page | `kubectl apply -f k8s/hello/landing.yaml -f k8s/hello/cloudflared.yaml` |
 | Secrets for airlive (once per account) | SSM SecureString `/airline/gold-api/DATABASE_URL` (Supabase session pooler URL); ESO install + store: see `k8s/external-secrets/` |
-| Deploy airlive (gold-api + gold-dashboard) | `kubectl apply -f k8s/hello/gold.yaml` — check `kubectl get externalsecret gold-api-db` shows `SecretSynced` |
+| DB secret for airlive (once per cluster build) | `kubectl apply -f k8s/hello/gold-secret.yaml` — check `kubectl get externalsecret gold-api-db` shows `SecretSynced` |
+| Deploy airlive (gold-api + gold-dashboard) | normally `deploy-eks.yml` on every merge to `main`; by hand `kubectl apply -f k8s/hello/gold.yaml` |
 | Is the tunnel connected? | `kubectl logs -l app=cloudflared --tail=20 \| grep Registered` |
 | Public URLs | `terraform -chdir=infra/eks-hello-tunnel output` (`url`, `airlive_url`) |
 | Tear down | `terraform -chdir=infra/eks-hello-tunnel destroy`, then delete the cluster (see `k8s/hello/cluster.yaml`) |

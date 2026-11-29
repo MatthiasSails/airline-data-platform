@@ -1,7 +1,10 @@
 # EKS "hello world" cluster for the container-orchestrator MVP (bootcamp 2).
 #
-# Create:  AWS_PROFILE=eks eksctl create cluster -f k8s/hello/cluster.yaml
-# Delete:  AWS_PROFILE=eks eksctl delete cluster -f k8s/hello/cluster.yaml
+# Build:   k8s/hello/up.sh     (cluster + everything it needs, then the first deploy)
+# Delete:  k8s/hello/down.sh   (cluster, then a check that nothing billable is left)
+# The bare eksctl commands they wrap:
+#   AWS_PROFILE=eks eksctl create cluster -f k8s/hello/cluster.yaml
+#   AWS_PROFILE=eks eksctl delete cluster -f k8s/hello/cluster.yaml
 #
 # Short-lived by design: delete it at the end of the session, the control plane
 # and the nodes are billed per hour whether anything runs on them or not.

@@ -1,33 +1,16 @@
 # airlive on EKS: FastAPI (gold-api) + Dash map (gold-dashboard), the same images the
 # airline-gold-dash Portainer stack runs on the VM (deployment/gold-dash.yml).
 #
-# Prerequisites: External Secrets Operator + ClusterSecretStore (k8s/external-secrets/),
-# and the SSM parameter /airline/gold-api/DATABASE_URL (Supabase session pooler URL;
-# IPv4, so reachable from this IPv4 cluster -- the direct connection is IPv6-only).
+# Prerequisite: the Secret gold-api-db, created by the ExternalSecret in
+# k8s/hello/gold-secret.yaml (applied once per cluster build, see that file for why
+# it is kept apart). This file holds only built-in kinds, so the deploy workflow
+# (.github/workflows/deploy-eks.yml) can apply it with AmazonEKSEditPolicy.
 #
 # Apply: kubectl apply -f k8s/hello/gold.yaml
 #
 # Browser -> Cloudflare Tunnel -> gold-dashboard:8050 -> (server-side, every 45 s)
 # api:8000/aircraft/current -> Supabase map1. The API itself is never public.
 
-# DATABASE_URL: synced from SSM Parameter Store into the Secret gold-api-db.
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: gold-api-db
-spec:
-  refreshInterval: 1h
-  secretStoreRef:
-    kind: ClusterSecretStore
-    name: aws-parameter-store
-  target:
-    name: gold-api-db
-    creationPolicy: Owner      # the Secret belongs to this ExternalSecret
-  data:
-    - secretKey: DATABASE_URL
-      remoteRef:
-        key: /airline/gold-api/DATABASE_URL
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
