@@ -41,9 +41,16 @@
       font-size: 1.05rem;
     }
 
+    .badges {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
     .badge {
       display: inline-block;
-      margin-top: 1rem;
       padding: 0.2rem 0.75rem;
       border-radius: 9999px;
       font-size: 0.75rem;
@@ -52,6 +59,12 @@
       background: #1e3a5f;
       color: #60a5fa;
       border: 1px solid #2563eb44;
+    }
+
+    .badge.k8s {
+      background: #1e2a5f;
+      color: #a5b4fc;
+      border-color: #6366f144;
     }
 
     .pipeline {
@@ -79,13 +92,48 @@
 
     .arrow { color: #475569; font-size: 1.1rem; }
 
+    section.platform {
+      width: 100%;
+      max-width: 860px;
+      margin-bottom: 3rem;
+    }
+
+    .platform-head {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.4rem;
+    }
+
+    .platform-head h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .platform-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .platform-intro {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      line-height: 1.55;
+      margin-bottom: 1.25rem;
+    }
+
+    .k8s .platform-head h2 { color: #a5b4fc; }
+
     .services {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 1.25rem;
       width: 100%;
-      max-width: 860px;
-      margin-bottom: 3rem;
     }
 
     .card {
@@ -106,10 +154,33 @@
       transform: translateY(-2px);
     }
 
+    .k8s .card { border-color: #4f46e5aa; }
+    .k8s .card:hover { border-color: #818cf8; }
+
     .card-icon { font-size: 1.8rem; }
     .card-title { font-size: 1rem; font-weight: 600; color: #f1f5f9; }
     .card-desc { font-size: 0.85rem; color: #94a3b8; line-height: 1.5; }
     .card-url { font-size: 0.75rem; color: #3b82f6; margin-top: auto; padding-top: 0.5rem; }
+    .k8s .card-url { color: #818cf8; }
+
+    .facts {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.75rem 1.5rem;
+    }
+
+    .fact { font-size: 0.85rem; color: #cbd5e1; line-height: 1.45; }
+    .fact span { color: #64748b; display: block; font-size: 0.75rem; }
+
+    .note {
+      margin-top: 0.75rem;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
 
     .stack {
       width: 100%;
@@ -151,8 +222,11 @@
   <header>
     <div class="logo">✈️</div>
     <h1>Airline Data Platform</h1>
-    <p class="subtitle">Real-time flight data pipeline — ADS-B · OpenSky · Supabase</p>
-    <span class="badge">DataScientest DE Bootcamp · 2026</span>
+    <p class="subtitle">Real-time flight data pipeline — ADS-B · Supabase · Kubernetes</p>
+    <div class="badges">
+      <span class="badge">DataScientest Data Engineer · 2026</span>
+      <span class="badge k8s">Cloud Engineering · Container Orchestration</span>
+    </div>
   </header>
 
   <div class="pipeline">
@@ -163,52 +237,93 @@
     <div class="layer gold"><strong>Gold</strong>Streamlit + FastAPI/Dash<br>Analytics &amp; Dashboards</div>
   </div>
 
-  <div class="services">
-    <a class="card" href="https://airline-dashboard.matthiaskoehler.com" target="_blank">
-      <span class="card-icon">🗺️</span>
-      <span class="card-title">Live Map — Streamlit</span>
-      <span class="card-desc">Interactive map over the Silver layer (Supabase map1) — Streamlit app behind the Cloudflare Tunnel.</span>
-      <span class="card-url">airline-dashboard.matthiaskoehler.com</span>
-    </a>
+  <section class="platform k8s">
+    <div class="platform-head">
+      <h2>☸️ Running on Kubernetes</h2>
+      <span class="platform-tag">AWS EKS · container orchestrator</span>
+    </div>
+    <p class="platform-intro">
+      The same container images, scheduled by Kubernetes instead of started on a single host:
+      two replicas of every service spread over two availability zones, replaced automatically
+      when a pod or a node goes away.
+    </p>
 
-    <a class="card" href="https://airlive.matthiaskoehler.com" target="_blank">
-      <span class="card-icon">✈️</span>
-      <span class="card-title">Live Traffic — FastAPI + Dash</span>
-      <span class="card-desc">Read-only FastAPI service + Dash map over the Silver layer (Supabase map1) — Nginx reverse proxy on the VM.</span>
-      <span class="card-url">airlive.matthiaskoehler.com</span>
-    </a>
+    <div class="services">
+      <a class="card" href="https://eks-airlive.matthiaskoehler.com" target="_blank">
+        <span class="card-icon">✈️</span>
+        <span class="card-title">Live Traffic on EKS — FastAPI + Dash</span>
+        <span class="card-desc">Dash map and FastAPI as pods in the cluster. The API is cluster-internal only; the map calls it server-side and reads Supabase map1.</span>
+        <span class="card-url">eks-airlive.matthiaskoehler.com</span>
+      </a>
+    </div>
 
-    <a class="card" href="https://airline-ml.matthiaskoehler.com/docs" target="_blank">
-      <span class="card-icon">🤖</span>
-      <span class="card-title">Flight Delay Prediction — FastAPI</span>
-      <span class="card-desc">Predicts flight delays from a trained model. Swagger docs are public; prediction endpoints require an API key.</span>
-      <span class="card-url">airline-ml.matthiaskoehler.com/docs</span>
-    </a>
+    <div class="facts" style="margin-top: 1.25rem;">
+      <div class="fact">Amazon EKS 1.37<span>Managed control plane · 2 × EC2 t3.medium worker nodes in 2 AZs</span></div>
+      <div class="fact">Cloudflare Tunnel in the cluster<span>cloudflared pods dial out — no load balancer, no open ports</span></div>
+      <div class="fact">Secrets from AWS SSM Parameter Store<span>External Secrets Operator · EKS Pod Identity, no AWS keys in the cluster</span></div>
+      <div class="fact">Zero-downtime node changes<span>PodDisruptionBudgets keep one replica up while nodes drain</span></div>
+      <div class="fact">Infrastructure as code<span>eksctl cluster config · Terraform for the Cloudflare tunnel and DNS · Kubernetes manifests</span></div>
+    </div>
+    <p class="note">Demo cluster, started on demand — if the link does not answer, the cluster is currently switched off.</p>
+  </section>
 
-    <a class="card" href="https://airline-portainer.matthiaskoehler.com" target="_blank">
-      <span class="card-icon">🐳</span>
-      <span class="card-title">Portainer</span>
-      <span class="card-desc">Container management for aws-airline-1 (AWS Lightsail). GitOps-managed Docker stacks via GitHub.</span>
-      <span class="card-url">airline-portainer.matthiaskoehler.com</span>
-    </a>
-  </div>
+  <section class="platform">
+    <div class="platform-head">
+      <h2>🐳 Running on a VM</h2>
+      <span class="platform-tag">AWS Lightsail · Docker Compose + Portainer GitOps</span>
+    </div>
+    <p class="platform-intro">
+      The original deployment: one VM, every service a Docker Compose stack that Portainer pulls
+      from GitHub, exposed through a Cloudflare Tunnel.
+    </p>
+
+    <div class="services">
+      <a class="card" href="https://airline-dashboard.matthiaskoehler.com" target="_blank">
+        <span class="card-icon">🗺️</span>
+        <span class="card-title">Live Map — Streamlit</span>
+        <span class="card-desc">Interactive map over the Silver layer (Supabase map1) — Streamlit app behind the Cloudflare Tunnel.</span>
+        <span class="card-url">airline-dashboard.matthiaskoehler.com</span>
+      </a>
+
+      <a class="card" href="https://airlive.matthiaskoehler.com" target="_blank">
+        <span class="card-icon">✈️</span>
+        <span class="card-title">Live Traffic — FastAPI + Dash</span>
+        <span class="card-desc">Read-only FastAPI service + Dash map over the Silver layer (Supabase map1) — the VM original of the EKS version above.</span>
+        <span class="card-url">airlive.matthiaskoehler.com</span>
+      </a>
+
+      <a class="card" href="https://airline-ml.matthiaskoehler.com/docs" target="_blank">
+        <span class="card-icon">🤖</span>
+        <span class="card-title">Flight Delay Prediction — FastAPI</span>
+        <span class="card-desc">Predicts flight delays from a trained model. Swagger docs are public; prediction endpoints require an API key.</span>
+        <span class="card-url">airline-ml.matthiaskoehler.com/docs</span>
+      </a>
+
+      <a class="card" href="https://airline-portainer.matthiaskoehler.com" target="_blank">
+        <span class="card-icon">🐳</span>
+        <span class="card-title">Portainer</span>
+        <span class="card-desc">Container management for the Lightsail VM. GitOps-managed Docker stacks via GitHub.</span>
+        <span class="card-url">airline-portainer.matthiaskoehler.com</span>
+      </a>
+    </div>
+  </section>
 
   <div class="stack">
-    <h2>Infrastructure</h2>
+    <h2>Shared infrastructure</h2>
     <div class="stack-grid">
-      <div class="stack-item">AWS Lightsail<span>aws-airline-1</span></div>
-      <div class="stack-item">Cloudflare Tunnel<span>Zero-trust ingress · no open ports</span></div>
-      <div class="stack-item">MongoDB Atlas<span>Free M0 · adsb_raw + opensky_raw</span></div>
-      <div class="stack-item">Supabase Postgres<span>Free/NANO · 12 000+ rows</span></div>
-      <div class="stack-item">Docker 29.1<span>Compose stacks · Portainer CE 2.39</span></div>
-      <div class="stack-item">Python 3.12<span>pymongo · psycopg2 · FastAPI · Streamlit</span></div>
+      <div class="stack-item">Cloudflare Tunnel<span>Zero-trust ingress · TLS · no open ports</span></div>
+      <div class="stack-item">MongoDB Atlas<span>Free M0 · adsb_raw · 6 h TTL</span></div>
+      <div class="stack-item">Supabase Postgres<span>Silver layer · map1</span></div>
+      <div class="stack-item">GitHub Actions + GHCR<span>One image per service, used by VM and EKS</span></div>
+      <div class="stack-item">Docker 29.1<span>Compose stacks · Portainer CE 2.45</span></div>
+      <div class="stack-item">Python 3.12<span>pymongo · psycopg2 · FastAPI · Dash · Streamlit</span></div>
     </div>
   </div>
 
   <footer>
     Airline Data Platform ·
     <a href="https://github.com/MatthiasSails/airline-data-platform" style="color:#3b82f6;" target="_blank">GitHub</a>
-    · aws-airline-1 (63.185.229.117) · DataScientest 2026
+    · DataScientest 2026
   </footer>
 
 </body>
