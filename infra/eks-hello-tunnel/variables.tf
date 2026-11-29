@@ -15,3 +15,8 @@ variable "hostname" {
   description = "Public hostname for the landing page served from EKS (full name, e.g. eks-airline.example.com)"
   type        = string
 }
+
+variable "airlive_hostname" {
+  description = "Public hostname for the airlive map (gold-dashboard) served from EKS (full name)"
+  type        = string
+}

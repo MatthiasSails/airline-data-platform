@@ -11,11 +11,13 @@ runs as pods inside the cluster, so the cluster needs no load balancer and no op
 | Plan / apply | `CLOUDFLARE_API_TOKEN=$(security find-generic-password -s cloudflare_airline_tunnel_token -w) terraform -chdir=infra/eks-hello-tunnel plan` (then `apply`) |
 | Put the connector token into the cluster | `terraform -chdir=infra/eks-hello-tunnel output -raw tunnel_token \| kubectl create secret generic cloudflared-token --from-file=token=/dev/stdin --dry-run=client -o yaml \| kubectl apply -f -` |
 | Deploy connector + page | `kubectl apply -f k8s/hello/landing.yaml -f k8s/hello/cloudflared.yaml` |
+| Secrets for airlive (once per account) | SSM SecureString `/airline/gold-api/DATABASE_URL` (Supabase session pooler URL); ESO install + store: see `k8s/external-secrets/` |
+| Deploy airlive (gold-api + gold-dashboard) | `kubectl apply -f k8s/hello/gold.yaml` — check `kubectl get externalsecret gold-api-db` shows `SecretSynced` |
 | Is the tunnel connected? | `kubectl logs -l app=cloudflared --tail=20 \| grep Registered` |
-| Public URL | `terraform -chdir=infra/eks-hello-tunnel output url` |
+| Public URLs | `terraform -chdir=infra/eks-hello-tunnel output` (`url`, `airlive_url`) |
 | Tear down | `terraform -chdir=infra/eks-hello-tunnel destroy`, then delete the cluster (see `k8s/hello/cluster.yaml`) |
 
-`terraform.tfvars` (gitignored) holds `account_id`, `zone_id` and `hostname` — none of them may
+`terraform.tfvars` (gitignored) holds `account_id`, `zone_id`, `hostname` and `airlive_hostname` — none of them may
 appear in tracked files. The state file contains the connector token and is gitignored as well.
 
 ## Notes

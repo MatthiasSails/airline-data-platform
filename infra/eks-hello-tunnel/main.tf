@@ -25,6 +25,10 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "eks_hello" {
         service  = "http://landing.default.svc.cluster.local:80"
       },
       {
+        hostname = var.airlive_hostname
+        service  = "http://gold-dashboard.default.svc.cluster.local:8050"
+      },
+      {
         service = "http_status:404"
       },
     ]
@@ -41,6 +45,16 @@ resource "cloudflare_dns_record" "eks_hello" {
   proxied = true
   ttl     = 1 # 1 = "automatic", required for proxied records
   comment = "EKS hello-world showcase (infra/eks-hello-tunnel)"
+}
+
+resource "cloudflare_dns_record" "eks_airlive" {
+  zone_id = var.zone_id
+  name    = var.airlive_hostname
+  type    = "CNAME"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.eks_hello.id}.cfargotunnel.com"
+  proxied = true
+  ttl     = 1
+  comment = "EKS hello-world: airlive map (infra/eks-hello-tunnel)"
 }
 
 # The connector token cloudflared needs to join the tunnel. Read once and piped
