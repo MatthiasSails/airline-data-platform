@@ -1,0 +1,789 @@
+{
+  "uid": "airline-architecture",
+  "title": "Airline EKS / Architecture",
+  "description": "Nodes, availability zones and the pods on each node of the airline-hello cluster. Loaded from k8s/monitoring/dashboards/architecture.json; edits in the UI are lost on the next Grafana restart.",
+  "tags": [
+    "airline"
+  ],
+  "schemaVersion": 39,
+  "editable": true,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Nodes",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(kube_node_info)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Availability zones",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(count by (label_topology_kubernetes_io_zone) (kube_node_labels))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Pods running",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(kube_pod_status_phase{phase=\"Running\"})",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Namespaces",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(kube_namespace_status_phase{phase=\"Active\"} == 1)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "gauge",
+      "title": "CPU used (of allocatable)",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{container!=\"\", image!=\"\"}[5m])) / sum(kube_node_status_allocatable{resource=\"cpu\"})",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.7
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "gauge",
+      "title": "Memory used (of allocatable)",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(container_memory_working_set_bytes{container!=\"\", image!=\"\"}) / sum(kube_node_status_allocatable{resource=\"memory\"})",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.7
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Nodes — one EC2 instance each, spread over availability zones",
+      "description": "Max pods comes from the VPC CNI: one IP per pod, so ENIs x (IPs per ENI - 1) + 2 = 17 on a t3.medium.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "count by (node) (kube_pod_info{node!=\"\"}) * on (node) group_left (label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) max by (node, label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) (kube_node_labels)"
+        },
+        {
+          "refId": "B",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "max by (node) (kube_node_status_allocatable{resource=\"pods\"}) * on (node) group_left (label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) max by (node, label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) (kube_node_labels)"
+        },
+        {
+          "refId": "C",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "count by (node) (kube_pod_info{node!=\"\"}) / on (node) max by (node) (kube_node_status_allocatable{resource=\"pods\"}) * on (node) group_left (label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) max by (node, label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) (kube_node_labels)"
+        },
+        {
+          "refId": "D",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "sum by (node) (rate(container_cpu_usage_seconds_total{container!=\"\", image!=\"\"}[5m])) / on (node) max by (node) (kube_node_status_allocatable{resource=\"cpu\"}) * on (node) group_left (label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) max by (node, label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) (kube_node_labels)"
+        },
+        {
+          "refId": "E",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "sum by (node) (container_memory_working_set_bytes{container!=\"\", image!=\"\"}) / on (node) max by (node) (kube_node_status_allocatable{resource=\"memory\"}) * on (node) group_left (label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) max by (node, label_topology_kubernetes_io_zone, label_node_kubernetes_io_instance_type) (kube_node_labels)"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "node": 0,
+              "label_topology_kubernetes_io_zone": 1,
+              "label_node_kubernetes_io_instance_type": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7
+            },
+            "renameByName": {
+              "node": "Node",
+              "label_topology_kubernetes_io_zone": "Availability zone",
+              "label_node_kubernetes_io_instance_type": "Instance type",
+              "Value #A": "Pods",
+              "Value #B": "Max pods",
+              "Value #C": "Pod slots used",
+              "Value #D": "CPU",
+              "Value #E": "Memory"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.7
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Node"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^(ip-[0-9-]+)\\..*$",
+                      "result": {
+                        "text": "$1"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Pod slots used|CPU|Memory)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md",
+        "sortBy": [
+          {
+            "displayName": "Availability zone",
+            "desc": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Workloads — which pod runs in which availability zone",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "(max by (namespace, pod) (kube_pod_status_ready{condition=\"true\"}) * on (namespace, pod) group_left (node) max by (node, namespace, pod) (kube_pod_info{node!=\"\"})) * on (namespace, pod) group_left (workload, kind) max by (namespace, pod, workload, kind) (label_replace(label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)-[^-]+\"), \"kind\", \"Deployment\", \"\", \"\") or label_replace(label_replace(kube_pod_owner{owner_kind!=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\"), \"kind\", \"$1\", \"owner_kind\", \"(.*)\")) * on (node) group_left (label_topology_kubernetes_io_zone) max by (node, label_topology_kubernetes_io_zone) (kube_node_labels)"
+        },
+        {
+          "refId": "B",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "(sum by (namespace, pod) (kube_pod_container_status_restarts_total) * on (namespace, pod) group_left (node) max by (node, namespace, pod) (kube_pod_info{node!=\"\"})) * on (namespace, pod) group_left (workload, kind) max by (namespace, pod, workload, kind) (label_replace(label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)-[^-]+\"), \"kind\", \"Deployment\", \"\", \"\") or label_replace(label_replace(kube_pod_owner{owner_kind!=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\"), \"kind\", \"$1\", \"owner_kind\", \"(.*)\")) * on (node) group_left (label_topology_kubernetes_io_zone) max by (node, label_topology_kubernetes_io_zone) (kube_node_labels)"
+        },
+        {
+          "refId": "C",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "(sum by (node, namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\", image!=\"\"}[5m]))) * on (namespace, pod) group_left (workload, kind) max by (namespace, pod, workload, kind) (label_replace(label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)-[^-]+\"), \"kind\", \"Deployment\", \"\", \"\") or label_replace(label_replace(kube_pod_owner{owner_kind!=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\"), \"kind\", \"$1\", \"owner_kind\", \"(.*)\")) * on (node) group_left (label_topology_kubernetes_io_zone) max by (node, label_topology_kubernetes_io_zone) (kube_node_labels)"
+        },
+        {
+          "refId": "D",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "(sum by (node, namespace, pod) (container_memory_working_set_bytes{container!=\"\", image!=\"\"})) * on (namespace, pod) group_left (workload, kind) max by (namespace, pod, workload, kind) (label_replace(label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)-[^-]+\"), \"kind\", \"Deployment\", \"\", \"\") or label_replace(label_replace(kube_pod_owner{owner_kind!=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\"), \"kind\", \"$1\", \"owner_kind\", \"(.*)\")) * on (node) group_left (label_topology_kubernetes_io_zone) max by (node, label_topology_kubernetes_io_zone) (kube_node_labels)"
+        },
+        {
+          "refId": "E",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "(sum by (namespace, pod) (kube_pod_container_resource_requests{resource=\"memory\"}) * on (namespace, pod) group_left (node) max by (node, namespace, pod) (kube_pod_info{node!=\"\"})) * on (namespace, pod) group_left (workload, kind) max by (namespace, pod, workload, kind) (label_replace(label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)-[^-]+\"), \"kind\", \"Deployment\", \"\", \"\") or label_replace(label_replace(kube_pod_owner{owner_kind!=\"ReplicaSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\"), \"kind\", \"$1\", \"owner_kind\", \"(.*)\")) * on (node) group_left (label_topology_kubernetes_io_zone) max by (node, label_topology_kubernetes_io_zone) (kube_node_labels)"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "namespace": 0,
+              "workload": 1,
+              "kind": 2,
+              "label_topology_kubernetes_io_zone": 3,
+              "node": 4,
+              "Value #A": 5,
+              "Value #B": 6,
+              "Value #C": 7,
+              "Value #D": 8,
+              "Value #E": 9,
+              "pod": 10
+            },
+            "renameByName": {
+              "namespace": "Namespace",
+              "workload": "Workload",
+              "kind": "Kind",
+              "label_topology_kubernetes_io_zone": "Zone",
+              "node": "Node",
+              "pod": "Pod",
+              "Value #A": "Ready",
+              "Value #B": "Restarts",
+              "Value #C": "CPU (cores)",
+              "Value #D": "Memory used",
+              "Value #E": "Memory requested"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Zone"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Workload"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Namespace"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Node"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^(ip-[0-9-]+)\\..*$",
+                      "result": {
+                        "text": "$1"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ready"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "ready",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "not ready",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU (cores)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^Memory (used|requested)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Workload"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pod"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "description": "Workload = the Deployment / DaemonSet / StatefulSet that owns the pod; stable across restarts. The pod name adds a ReplicaSet hash and a random suffix and changes on every rollout — use it for kubectl logs."
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Memory used per node",
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{node}}",
+          "expr": "label_replace(sum by (node) (container_memory_working_set_bytes{container!=\"\", image!=\"\"}), \"node\", \"$1\", \"node\", \"(ip-[0-9-]+)\\\\..*\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Memory used per namespace (stacked)",
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{namespace}}",
+          "expr": "sum by (namespace) (container_memory_working_set_bytes{container!=\"\", image!=\"\"})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    }
+  ]
+}
