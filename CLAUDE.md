@@ -61,7 +61,12 @@ See [ADR 012](docs/adr/012-github-flow-branch-merge.md) for branching and merge 
 **Coding standards:**
 - Python 3.12+, type hints, `pathlib`, logging instead of `print()`.
 - **Raw SQL via psycopg2, not an ORM** ([ADR 002](docs/adr/002-psycopg2.md)) — transparency over abstraction.
-- Keep it simple: no Kubernetes, no microservices, no premature optimization (it's a learning project).
+- Keep it simple: no microservices, no premature optimization (it's a learning project).
+- **Goal of the second Liora bootcamp (Cloud Engineering), since 2026-11-20: a container
+  orchestrator.** The project moves this app from single-host Docker Compose to a managed
+  container orchestration platform on AWS (ECS or EKS, decided in an ADR). Kubernetes is
+  therefore in scope; the earlier "no Kubernetes" rule belonged to the first bootcamp's MVP scope
+  and no longer applies.
 - New diagrams in Markdown + Mermaid.
 
 **`docs/architecture/` describes current state only:**
