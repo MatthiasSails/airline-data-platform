@@ -33,8 +33,13 @@ vpc:
 
 # Data plane: the worker nodes (EC2 instances in this account, managed by EKS).
 managedNodeGroups:
-  - name: ng-hello
-    instanceType: t3.medium  # x86: the GHCR images are built for amd64 only
+  # t3.small: measured load is ~3 % CPU and ~500 MiB per node; its limit is 11 pods
+  # (VPC CNI: ENIs x (IPs per ENI - 1) + 2), enough for the ~6 pods per node here.
+  # t3.micro would cap at 4 pods. The instance type of a managed node group is fixed,
+  # so changing it means a new group: `eksctl create nodegroup -f`, then
+  # `eksctl delete nodegroup -f --only-missing --approve` drains and removes the old one.
+  - name: ng-small
+    instanceType: t3.small   # x86: the GHCR images are built for amd64 only
     amiFamily: AmazonLinux2023
     desiredCapacity: 2
     minSize: 2

@@ -60,3 +60,14 @@ spec:
               memory: 64Mi
             limits:
               memory: 128Mi
+---
+# Keep at least one connector during node drains, otherwise the tunnel (and the page) drops.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cloudflared
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: cloudflared
