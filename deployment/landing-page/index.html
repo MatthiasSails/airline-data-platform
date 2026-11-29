@@ -176,6 +176,50 @@
     .fact { font-size: 0.85rem; color: #cbd5e1; line-height: 1.45; }
     .fact span { color: #64748b; display: block; font-size: 0.75rem; }
 
+    .cluster {
+      margin-top: 1.25rem;
+      background: #1e293b;
+      border: 1px solid #4f46e5aa;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+    }
+
+    .cluster h3 {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #a5b4fc;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 1rem;
+    }
+
+    .cluster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem 1.5rem;
+    }
+
+    .cluster-col h4 {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 0.5rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid #334155;
+    }
+
+    .cluster-col ul { list-style: none; }
+
+    .cluster-col li {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+      margin-bottom: 0.45rem;
+    }
+
+    .cluster-col li span { color: #64748b; display: block; font-size: 0.74rem; }
+    .cluster-col li span.replicas { display: inline; color: #818cf8; font-size: 0.74rem; font-weight: 600; margin-left: 0.25rem; }
+
     .note {
       margin-top: 0.75rem;
       font-size: 0.78rem;
@@ -264,10 +308,39 @@
       </a>
     </div>
 
+    <div class="cluster">
+      <h3>What runs in the cluster</h3>
+      <div class="cluster-grid">
+        <div class="cluster-col">
+          <h4>Application</h4>
+          <ul>
+            <li>landing <span class="replicas">×2</span><span>nginx · this page</span></li>
+            <li>gold-dashboard <span class="replicas">×2</span><span>Dash · the live map</span></li>
+            <li>api <span class="replicas">×2</span><span>FastAPI · cluster-internal only</span></li>
+          </ul>
+        </div>
+        <div class="cluster-col">
+          <h4>Platform</h4>
+          <ul>
+            <li>cloudflared <span class="replicas">×2</span><span>Cloudflare Tunnel · dials out, no load balancer, no open ports</span></li>
+            <li>External Secrets Operator <span class="replicas">×3</span><span>controller, webhook, cert-controller · syncs secrets from AWS SSM Parameter Store</span></li>
+          </ul>
+        </div>
+        <div class="cluster-col">
+          <h4>EKS add-ons</h4>
+          <ul>
+            <li>VPC CNI <span>every pod gets an IP from the VPC</span></li>
+            <li>kube-proxy <span>routes Service traffic to pods</span></li>
+            <li>CoreDNS <span>service discovery by name</span></li>
+            <li>metrics-server <span>CPU and memory per pod</span></li>
+            <li>Pod Identity agent <span>short-lived AWS credentials per pod, no keys</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
     <div class="facts" style="margin-top: 1.25rem;">
       <div class="fact">Amazon EKS 1.37<span>Managed control plane · 2 × EC2 t3.medium worker nodes in 2 AZs</span></div>
-      <div class="fact">Cloudflare Tunnel in the cluster<span>cloudflared pods dial out — no load balancer, no open ports</span></div>
-      <div class="fact">Secrets from AWS SSM Parameter Store<span>External Secrets Operator · EKS Pod Identity, no AWS keys in the cluster</span></div>
       <div class="fact">Zero-downtime node changes<span>PodDisruptionBudgets keep one replica up while nodes drain</span></div>
       <div class="fact">Infrastructure as code<span>eksctl cluster config · Terraform for the Cloudflare tunnel and DNS · Kubernetes manifests</span></div>
     </div>
