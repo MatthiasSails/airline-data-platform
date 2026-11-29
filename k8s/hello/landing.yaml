@@ -1,8 +1,7 @@
 # Landing page on the EKS "hello world" cluster (see cluster.yaml).
 #
 # Apply:   kubectl apply -f k8s/hello/landing.yaml
-# Remove:  kubectl delete -f k8s/hello/landing.yaml   (do this BEFORE deleting the cluster,
-#          so the AWS load balancer created by the Service is removed too)
+# Remove:  kubectl delete -f k8s/hello/landing.yaml
 #
 # Static nginx page, no database and no secrets -> the smallest useful showcase.
 
@@ -47,16 +46,15 @@ spec:
             limits:
               memory: 64Mi
 ---
-# Service: one stable address in front of the changing pods. type LoadBalancer asks
-# the cloud controller to create an AWS load balancer with a public DNS name.
+# Service: one stable, cluster-internal address in front of the changing pods
+# (landing.default.svc.cluster.local). Public traffic arrives through the Cloudflare
+# Tunnel (cloudflared.yaml), so no AWS load balancer and no open port are needed.
 apiVersion: v1
 kind: Service
 metadata:
   name: landing
-  annotations:
-    service.beta.kubernetes.io/aws-load-balancer-type: nlb  # Network LB instead of the legacy Classic LB
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: landing
   ports:

@@ -1,0 +1,33 @@
+# eks-hello-tunnel — Cloudflare side of the EKS hello-world showcase
+
+Tunnel `airline-eks-hello`, its ingress rule and the public DNS name for the landing page that
+runs on the EKS cluster defined in [`k8s/hello/`](../../k8s/hello/). The connector (cloudflared)
+runs as pods inside the cluster, so the cluster needs no load balancer and no open port.
+
+## Runbook
+
+| Question | Command (from the repo root) |
+|---|---|
+| Plan / apply | `CLOUDFLARE_API_TOKEN=$(security find-generic-password -s cloudflare_airline_tunnel_token -w) terraform -chdir=infra/eks-hello-tunnel plan` (then `apply`) |
+| Put the connector token into the cluster | `terraform -chdir=infra/eks-hello-tunnel output -raw tunnel_token \| kubectl create secret generic cloudflared-token --from-file=token=/dev/stdin --dry-run=client -o yaml \| kubectl apply -f -` |
+| Deploy connector + page | `kubectl apply -f k8s/hello/landing.yaml -f k8s/hello/cloudflared.yaml` |
+| Is the tunnel connected? | `kubectl logs -l app=cloudflared --tail=20 \| grep Registered` |
+| Public URL | `terraform -chdir=infra/eks-hello-tunnel output url` |
+| Tear down | `terraform -chdir=infra/eks-hello-tunnel destroy`, then delete the cluster (see `k8s/hello/cluster.yaml`) |
+
+`terraform.tfvars` (gitignored) holds `account_id`, `zone_id` and `hostname` — none of them may
+appear in tracked files. The state file contains the connector token and is gitignored as well.
+
+## Notes
+
+- **Idempotent:** a second `plan` after `apply` reports *No changes*. `kubectl apply` on the
+  manifests reports *unchanged*. `eksctl create cluster` is not idempotent — it fails if the
+  cluster exists.
+- **Changing a Service away from `type: LoadBalancer` can orphan the AWS load balancer.** When
+  the landing Service went from `LoadBalancer` (with the `aws-load-balancer-type: nlb`
+  annotation) to `ClusterIP` in one apply, the cloud controller logged *DeletedLoadBalancer*
+  but the NLB, its target group and two node security-group rules (NodePort open to
+  `0.0.0.0/0`) stayed behind. Likely cause (not verified): the annotation was removed in the
+  same change, so the controller cleaned up a Classic LB that never existed. Check afterwards
+  with `aws elbv2 describe-load-balancers` and the node security group's rules whose
+  description starts with `kubernetes.io/rule/nlb`.
