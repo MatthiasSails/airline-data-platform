@@ -17,6 +17,7 @@ runs as pods inside the cluster, so the cluster needs no load balancer and no op
 | Deploy airlive (gold-api + gold-dashboard) | normally `deploy-eks.yml` on every merge to `main`; by hand `kubectl apply -f k8s/hello/gold.yaml` |
 | Is the tunnel connected? | `kubectl logs -l app=cloudflared --tail=20 \| grep Registered` |
 | Public URLs | `terraform -chdir=infra/eks-hello-tunnel output` (`url`, `airlive_url`) |
+| Monitoring (Prometheus + Grafana) | see [`k8s/monitoring/README.md`](../../k8s/monitoring/README.md) |
 | Tear down | `terraform -chdir=infra/eks-hello-tunnel destroy`, then delete the cluster (see `k8s/hello/cluster.yaml`) |
 
 `terraform.tfvars` (gitignored) holds `account_id`, `zone_id`, `hostname` and `airlive_hostname` — none of them may
