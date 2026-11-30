@@ -28,7 +28,7 @@ graph LR
         ADSB["adsb.lol"]
         OS["OpenSky"]
     end
-    subgraph VM["AWS Lightsail VM — Docker + Portainer GitOps"]
+    subgraph VM["AWS Lightsail VM<br/>Docker + Portainer GitOps"]
         BR["ETL Bronze<br/>etl/bronze.py"]
         SI["ETL Silver<br/>etl/silver.py"]
         ST["Streamlit dashboard"]
@@ -37,7 +37,7 @@ graph LR
         MDB["MongoDB Atlas<br/>Bronze, raw snapshots"]
         PG["Supabase Postgres<br/>Silver, table map1"]
     end
-    subgraph EKS["Amazon EKS — cluster airline-hello"]
+    subgraph EKS["Amazon EKS<br/>cluster airline-hello"]
         API["FastAPI<br/>gold-api"]
         DASH["Dash map<br/>gold-dashboard"]
         LAND["Landing page"]
@@ -61,14 +61,14 @@ graph LR
     CF --> USER
 ```
 
-- **Bronze** — `etl/bronze.py` polls adsb.lol (and OpenSky, whose API blocks AWS address ranges)
-  every 50 s and stores each response unchanged in MongoDB Atlas. A TTL index expires raw
+- **Bronze:** `etl/bronze.py` polls adsb.lol (and OpenSky, whose API blocks AWS address ranges)
+  every 180 s and stores each response unchanged in MongoDB Atlas. A TTL index expires raw
   snapshots after 6 h.
-- **Silver** — `etl/silver.py` takes the freshest snapshot every 10 s and rewrites the flat
+- **Silver:** `etl/silver.py` takes the freshest snapshot about every 20 s and rewrites the flat
   `map1` table in Supabase Postgres (full refresh, no history).
-- **Gold** — a read-only FastAPI service and a Dash map that polls it, plus a static landing page.
+- **Gold:** a read-only FastAPI service and a Dash map that polls it, plus a static landing page.
   These three run on EKS; the VM runs the same images and the older Streamlit dashboard.
-- **Ingress** — every public hostname goes through a Cloudflare Tunnel. Nothing in the VM or the
+- **Ingress:** every public hostname goes through a Cloudflare Tunnel. Nothing in the VM or the
   cluster has an open inbound web port and there is no AWS load balancer
   ([ADR 019](docs/adr/019-cloudflare-tunnel-ingress.md)).
 
@@ -161,7 +161,7 @@ deploy through GitHub Actions. The cluster costs about 0.21 USD per hour, so it 
 
 Both cloud environments run the same images and read the same `map1` table; the Q table
 `q_map1` and `MAP_TABLE` exist to separate a test pipeline from production
-([deployment/README.md](deployment/README.md#q-environment-pr-previews)).
+([deployment/README.md](deployment/README.md#q-environment)).
 
 **Not in place: a separate dev and prod on EKS.** The cluster has one environment (namespace
 `default`). The pre-merge test environment, a second Lightsail VM called Q that every pull request
@@ -248,8 +248,8 @@ The diagram is in [docs/architecture/README.md](docs/architecture/README.md#cicd
 | Data loss | See below | — |
 
 **Backup strategy for the data stores.** Neither store holds data that cannot be regenerated:
-Bronze is a 6-hour buffer of public API responses, and `map1` is rebuilt from Bronze every
-10 seconds. The schema is in git ([etl/sql/map1.sql](etl/sql/map1.sql)). After a total loss,
+Bronze is a 6-hour buffer of public API responses, and `map1` is rebuilt from Bronze about every
+20 seconds. The schema is in git ([etl/sql/map1.sql](etl/sql/map1.sql)). After a total loss,
 recreating the schema and letting the pipeline run restores the live state within a minute; the
 history that is lost was never kept. The free tiers do not back up on their own: MongoDB Atlas
 M0 has no automated backups (free-cluster snapshots are a private preview), and Supabase includes
