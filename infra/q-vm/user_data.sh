@@ -1,19 +1,10 @@
 #!/bin/sh
-# Lightsail user_data — runs once as root on first boot.
-#
-# MUST stay POSIX sh compatible: Lightsail concatenates this into its own
-# init script and runs the whole thing with /bin/sh (dash) — the shebang is
-# ignored and bashisms like `set -o pipefail` abort the script (learned the
-# hard way: first boot of aws-airline-q-1 failed exactly there).
-#
-# Installs Docker only. Deliberately NO secrets in here: user_data is readable
-# via the instance metadata service, so the Portainer agent (which needs
-# AGENT_SECRET) is started afterwards via a single ssh command instead.
+# Lightsail user_data, run once as root on first boot. POSIX sh only: Lightsail runs it
+# with dash and ignores the shebang. No secrets: user_data is readable through the
+# instance metadata service. Installs Docker; the Portainer agent is started over SSH.
 set -eu
 
-# 1 GiB swapfile — OOM safety net on the 1 GB micro_3_0 bundle (steady-state
-# footprint is ~800 MiB; spikes e.g. during docker pull would otherwise risk
-# OOM kills). Lightsail Ubuntu images ship without swap.
+# 1 GiB swap: the 1 GB bundle runs at about 800 MiB, and the image has no swap.
 fallocate -l 1G /swapfile
 chmod 600 /swapfile
 mkswap /swapfile

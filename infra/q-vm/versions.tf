@@ -1,5 +1,4 @@
-# Version pins — same reproducibility idea as pinned image tags in deployment/*.yml.
-# The provider is the plugin that translates Terraform resources into AWS API calls.
+# Pinned Terraform and provider versions.
 terraform {
   required_version = ">= 1.5"
 
@@ -11,8 +10,7 @@ terraform {
   }
 }
 
-# Region is fixed (same as prod VM); credentials come from the environment
-# (run with AWS_PROFILE=terraform -> credential_process -> macOS Keychain).
+# Credentials from the environment (AWS_PROFILE=terraform).
 provider "aws" {
   region = "eu-central-1"
 }
