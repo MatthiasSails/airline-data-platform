@@ -21,7 +21,7 @@ Over quota the API answers HTTP 429 with `x-ratelimit-remaining: 0` and
 `x-envoy-ratelimited: true`.
 
 - 86,400 s / 500 = one request every 173 s is the fastest rate that lasts a day. Bronze polls
-  every 180 s, 480 requests a day ([etl/run_bronze.sh](../../etl/run_bronze.sh)).
+  every 180 s, 480 requests a day ([services/etl/run_bronze.sh](../../services/etl/run_bronze.sh)).
 - The quota counts per IP. Containers on a Docker bridge share the host's IPv4 quota.
 
 ## Endpoint used
@@ -33,7 +33,7 @@ GET /lat/{lat}/lon/{lon}/dist/{dist}
 All aircraft within `dist` nautical miles of a point. Bronze asks for 150 NM around 49.5° N,
 10.0° E, the circle inside the OpenSky box, and drops aircraft outside the box before storing.
 
-Response: `{"now": <Unix time in ms>, "ac": [...], …}`, as read by `etl/silver.py`. Fields of an
+Response: `{"now": <Unix time in ms>, "ac": [...], …}`, as read by `services/etl/silver.py`. Fields of an
 entry in `ac`:
 
 | Field | Meaning |

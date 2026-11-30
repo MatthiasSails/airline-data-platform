@@ -1,4 +1,4 @@
-"""Unit tests for the adsb.lol bounding-box guard in etl/bronze.py.
+"""Unit tests for the adsb.lol bounding-box guard in services/etl/bronze.py.
 
 Why this function: with the adsb.lol search circle set too wide (245 NM, the circle around
 the BBOX), about 30 % of every snapshot lay outside the area the pipeline wants. adsb_raw
@@ -6,15 +6,15 @@ grew until the MongoDB Atlas free tier (512 MB) blocked all writes and the pipel
 (issue #28). trim_adsb_to_bbox() keeps storage bounded to the BBOX whatever the circle is
 set to; these tests make sure that guard does not break unnoticed.
 
-Run: pytest tests/etl
+Run: pytest services/etl/tests
 """
 import sys
 from pathlib import Path
 
-# bronze.py is run as a script, not installed as a package: put etl/ on the import path.
+# bronze.py is run as a script, not installed as a package: put its folder on the import path.
 # Importing it is side-effect free apart from load_dotenv(); env vars and the database are
 # only read inside the functions.
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "etl"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import bronze  # noqa: E402
 

@@ -4,21 +4,19 @@
 # as a red check on the pull request — the merge gate in this repository (ADR 020) — without
 # blocking or rewiring the image builds.
 #
-# The tests live in tests/ rather than etl/ so that adding or changing a test does not match
-# build-push.yml's etl/** path filter and rebuild the ETL image.
+# The tests live in services/etl/tests/; build-push.yml excludes that folder from its path
+# filter, and .dockerignore keeps it out of the image, so a test change rebuilds nothing.
 name: Tests
 
 on:
   pull_request:
     paths:
-      - "etl/**"
-      - "tests/**"
+      - "services/etl/**"
       - ".github/workflows/tests.yml"
   push:
     branches: [main]
     paths:
-      - "etl/**"
-      - "tests/**"
+      - "services/etl/**"
       - ".github/workflows/tests.yml"
 
 permissions:
@@ -34,10 +32,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: etl/requirements.txt
+          cache-dependency-path: services/etl/requirements.txt
 
       - name: Install dependencies
-        run: pip install -r etl/requirements.txt pytest==9.1.1
+        run: pip install -r services/etl/requirements.txt pytest==9.1.1
 
       - name: Run unit tests
-        run: pytest tests/etl -v
+        run: pytest services/etl/tests -v

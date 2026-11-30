@@ -1,10 +1,10 @@
-# airline-ml stack — FastAPI flight-delay prediction service (see ../ml/).
+# airline-ml stack — FastAPI flight-delay prediction service (see ../services/ml/).
 #
 # Image is built and pushed to GHCR by ../.github/workflows/build-push.yml on every push
-# to main that touches ml/ — Portainer only pulls, it doesn't build.
+# to main that touches services/ml/ — Portainer only pulls, it doesn't build.
 #
 # Self-contained: no database connection, just the FastAPI app plus a bundled model
-# artifact (ml/models/model.joblib) baked into the image, so it stays on the default
+# artifact (services/ml/models/model.joblib) baked into the image, so it stays on the default
 # bridge network like gold-dash.yml's api service.
 #
 # IMAGE_TAG selects the build to run and is what makes this one file serve two

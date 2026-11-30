@@ -1,8 +1,8 @@
 FROM python:3.12
 WORKDIR /app
-COPY etl/requirements.txt .
+COPY requirements.txt .
 RUN pip install -r requirements.txt
-COPY etl/ .
+COPY . .
 RUN chmod +x run_bronze.sh run_silver.sh
 
 # The commit this image was built from, logged once when each loop starts. A green

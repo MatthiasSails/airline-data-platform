@@ -17,25 +17,15 @@ on:
   push:
     branches: [main]
     paths:
-      - "03-gold/dashboard/**"
-      - "deployment/landing-page/**"
-      - "deployment/landing-page-q/**"
-      - "03-gold-dash/api/**"
-      - "03-gold-dash/dashboard/**"
-      - "etl/**"
-      - "ml/**"
-      - "deployment/Dockerfile"
+      - "services/**"
+      - "!services/**/README.md"
+      - "!services/etl/tests/**"
       - ".github/workflows/build-push.yml"
   pull_request:
     paths:
-      - "03-gold/dashboard/**"
-      - "deployment/landing-page/**"
-      - "deployment/landing-page-q/**"
-      - "03-gold-dash/api/**"
-      - "03-gold-dash/dashboard/**"
-      - "etl/**"
-      - "ml/**"
-      - "deployment/Dockerfile"
+      - "services/**"
+      - "!services/**/README.md"
+      - "!services/etl/tests/**"
       - ".github/workflows/build-push.yml"
 
 jobs:
@@ -62,7 +52,7 @@ jobs:
             type=sha,prefix=sha-,format=short
       - uses: docker/build-push-action@v6
         with:
-          context: ./03-gold/dashboard
+          context: ./services/streamlit-map
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -90,7 +80,7 @@ jobs:
             type=sha,prefix=sha-,format=short
       - uses: docker/build-push-action@v6
         with:
-          context: ./deployment/landing-page
+          context: ./services/landing
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -118,7 +108,7 @@ jobs:
             type=sha,prefix=sha-,format=short
       - uses: docker/build-push-action@v6
         with:
-          context: ./deployment/landing-page-q
+          context: ./services/landing-q
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -146,7 +136,7 @@ jobs:
             type=sha,prefix=sha-,format=short
       - uses: docker/build-push-action@v6
         with:
-          context: ./03-gold-dash/api
+          context: ./services/api
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -174,7 +164,7 @@ jobs:
             type=sha,prefix=sha-,format=short
       - uses: docker/build-push-action@v6
         with:
-          context: ./03-gold-dash/dashboard
+          context: ./services/dash-map
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -202,8 +192,7 @@ jobs:
             type=sha,prefix=sha-,format=short
       - uses: docker/build-push-action@v6
         with:
-          context: .
-          file: ./deployment/Dockerfile
+          context: ./services/etl
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -235,7 +224,7 @@ jobs:
             type=sha,prefix=sha-,format=short
       - uses: docker/build-push-action@v6
         with:
-          context: ./ml
+          context: ./services/ml
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

@@ -7,12 +7,12 @@
 # because they have independent cadences and failure domains.
 #
 # Images are built and pushed to GHCR by ../.github/workflows/build-push.yml on every push to
-# main that touches 03-gold-dash/api/ or 03-gold-dash/dashboard/ — Portainer only pulls, it
+# main that touches services/api/ or services/dash-map/ — Portainer only pulls, it
 # doesn't build.
 #
 # DATABASE_URL uses the Supabase Session Pooler (IPv4-compatible), not the IPv6-only Direct
 # Connection host — so this stack stays on the default bridge network, unlike dashboard.yml/
-# silver.yml which need network_mode: host. See 03-gold-dash/README.md.
+# silver.yml which need network_mode: host. See services/README.md.
 #
 # IMAGE_TAG selects the build to run and is what makes this one file serve two
 # environments (build-once, promote-artifact): the prod stack leaves it unset

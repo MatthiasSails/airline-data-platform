@@ -15,7 +15,7 @@ Postgres and serves them as a map. It was built across two DataScientest bootcam
 - **No stored cloud key:** GitHub Actions deploys to EKS with short-lived credentials via OIDC.
 - **Kubernetes on demand:** the serving layer runs on Amazon EKS, built from code in about
   17 minutes and deleted when it is not needed ([ADR 021](docs/adr/021-container-platform-and-database.md)).
-- **Decisions on record:** 18 Architecture Decision Records explain why the design is what it is
+- **Decisions on record:** 19 Architecture Decision Records explain why the design is what it is
   ([docs/adr/](docs/adr/README.md)).
 
 ![Dash map with 218 aircraft around Frankfurt, 30 Nov 2026](docs/images/dash-map.jpg)
@@ -41,8 +41,8 @@ graph LR
         OS["OpenSky"]
     end
     subgraph VM["AWS Lightsail VM<br/>Docker + Portainer GitOps"]
-        BR["ETL Bronze<br/>etl/bronze.py"]
-        SI["ETL Silver<br/>etl/silver.py"]
+        BR["ETL Bronze<br/>services/etl/bronze.py"]
+        SI["ETL Silver<br/>services/etl/silver.py"]
         ST["Streamlit dashboard"]
     end
     subgraph DATA["Managed data stores"]
@@ -73,10 +73,10 @@ graph LR
     CF --> USER
 ```
 
-- **Bronze:** `etl/bronze.py` polls adsb.lol (and OpenSky, whose API blocks AWS address ranges)
+- **Bronze:** `services/etl/bronze.py` polls adsb.lol (and OpenSky, whose API blocks AWS address ranges)
   every 180 s and stores each response unchanged in MongoDB Atlas. A TTL index expires raw
   snapshots after 6 h.
-- **Silver:** `etl/silver.py` takes the freshest snapshot about every 20 s and rewrites the flat
+- **Silver:** `services/etl/silver.py` takes the freshest snapshot about every 20 s and rewrites the flat
   `map1` table in Supabase Postgres (full refresh, no history).
 - **Gold:** a read-only FastAPI service and a Dash map that polls it, plus a static landing page.
   These three run on EKS; the VM runs the same images and the older Streamlit dashboard.
@@ -113,14 +113,16 @@ The detailed diagrams (application components, CI/CD pipeline, infrastructure, K
 
 ```
 airline-data-platform/
-├── etl/                 Bronze + Silver pipeline (bronze.py, silver.py, sql/map1.sql)
-├── 03-gold-dash/        FastAPI (api/) + Dash map (dashboard/)
-├── 03-gold/dashboard/   Streamlit dashboard
-├── ml/                  flight-delay prediction service (VM only)
-├── deployment/          Docker Compose files for the Portainer stacks, landing page, scripts
-├── k8s/                 EKS: cluster config + manifests (hello/), External Secrets, monitoring
+├── services/            one folder per container image: code, Dockerfile, tests, README
+│   ├── etl/             Bronze + Silver (bronze.py, silver.py, sql/map1.sql, tests/)
+│   ├── api/             FastAPI
+│   ├── dash-map/        Dash map
+│   ├── streamlit-map/   Streamlit map
+│   ├── landing/         landing page (landing-q/: its Q variant)
+│   └── ml/              flight-delay prediction service (VM only)
+├── deployment/          Compose files for the Portainer stacks on the VM, Portainer scripts
+├── k8s/                 EKS: cluster config, manifests (hello/), External Secrets, monitoring
 ├── infra/               Terraform: eks-hello-tunnel/, eks-deploy-role/, q-vm/
-├── tests/               pytest unit tests
 ├── .github/workflows/   build, test and deploy pipelines
 └── docs/                requirements, ADRs, architecture, data sources
 ```
@@ -128,17 +130,17 @@ airline-data-platform/
 ### Run the tests
 
 ```bash
-pip install -r etl/requirements.txt pytest==9.1.1
-pytest tests/etl -v
+pip install -r services/etl/requirements.txt pytest==9.1.1
+pytest services/etl/tests -v
 ```
 
 ### Run the API and the map locally
 
 Needs Docker and a Supabase session-pooler connection string. Steps in
-[03-gold-dash/README.md](03-gold-dash/README.md):
+[services/README.md](services/README.md):
 
 ```bash
-cd 03-gold-dash && cp .env.example .env   # then fill in DATABASE_URL
+cd services && cp .env.example .env   # then fill in DATABASE_URL
 docker compose -f docker-compose.local.yml up --build
 ```
 
@@ -200,7 +202,7 @@ deployed into, was deleted on 2026-11-20 to save cost; `infra/q-vm/` rebuilds it
 | Workflow | Trigger | Does |
 |---|---|---|
 | [`build-push.yml`](.github/workflows/build-push.yml) | pull request or push to `main` touching application code | builds seven images, pushes them to GHCR with `:sha-<short>` plus `:pr-<N>` or `:latest`; on a PR also points the Q stacks at the PR images |
-| [`tests.yml`](.github/workflows/tests.yml) | pull request or push touching `etl/` or `tests/` | runs pytest |
+| [`tests.yml`](.github/workflows/tests.yml) | pull request or push touching `services/etl/` | runs pytest |
 | [`deploy-eks.yml`](.github/workflows/deploy-eks.yml) | build of `main` succeeded, a manifest changed, or manual | assumes the AWS deploy role via OIDC, `kubectl apply`, `rollout restart`, `rollout status` |
 | [`q-reset.yml`](.github/workflows/q-reset.yml) | main build finished, or a PR closed unmerged | points the Q stacks back at `:latest` |
 
@@ -257,7 +259,7 @@ The diagram is in [docs/architecture/README.md](docs/architecture/README.md#cicd
 | Cluster lost | `k8s/hello/up.sh` rebuilds it from code; SSM parameter, IAM role, tunnel and DNS live outside the cluster |
 | Bad release | Revert the PR on `main`; the pipeline builds and deploys the previous code as `:latest`. Faster: `kubectl set image deployment/api api=ghcr.io/matthiassails/airline-gold-api:sha-<short>` (the next deploy resets it), on the VM `portainerctl.py redeploy <stack> --set IMAGE_TAG=sha-<short> --apply`. `kubectl rollout undo` does not help, because the previous pod spec also names `:latest` |
 | VM lost | Build a VM, start Portainer, recreate the stacks from `deployment/*.yml` with their environment variables, which are not in git |
-| Data lost | Recreate the schema from [etl/sql/map1.sql](etl/sql/map1.sql) and let the pipeline run |
+| Data lost | Recreate the schema from [services/etl/sql/map1.sql](services/etl/sql/map1.sql) and let the pipeline run |
 
 **Backups:** none, by design. Bronze is a 6-hour buffer of public API responses and `map1` is
 rebuilt from it about every 20 seconds, so the live state returns within minutes; no history is

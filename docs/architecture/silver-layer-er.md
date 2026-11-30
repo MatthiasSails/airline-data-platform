@@ -9,12 +9,12 @@ The star schema designed in [ADR 008](../adr/008-airline-attribution-star-schema
 ## `map1`
 
 One row per aircraft observation; no joins, no unit conversion. Surrogate key `id` plus
-`unique (icao24, time_position)`. `etl/silver.py` refreshes the whole table: `DELETE FROM map1`,
+`unique (icao24, time_position)`. `services/etl/silver.py` refreshes the whole table: `DELETE FROM map1`,
 then it inserts the freshest snapshot. The unique constraint therefore only guards against
 duplicates within one snapshot; the loader does not use `ON CONFLICT`.
 
 **Source of every field is shown inline** (OpenSky States field names; when adsb.lol is the active
-source, `etl/silver.py`'s `map_adsb_doc()` maps its `ac[]` fields onto these same columns instead).
+source, `services/etl/silver.py`'s `map_adsb_doc()` maps its `ac[]` fields onto these same columns instead).
 
 ```mermaid
 erDiagram
@@ -33,7 +33,7 @@ erDiagram
     }
 ```
 
-DDL: [`etl/sql/map1.sql`](../../etl/sql/map1.sql).
+DDL: [`services/etl/sql/map1.sql`](../../services/etl/sql/map1.sql).
 
 ---
 

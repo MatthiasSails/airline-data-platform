@@ -4,10 +4,10 @@
 # Registered tier, 2 credits per states/all call, but unreachable from this AWS VM (the range
 # is network-filtered), hence OPENSKY_ENABLED below. adsb.lol: a hard 500 requests/day per
 # client IP, so the loop cannot run faster than one call every ~173s — it is set to 180s
-# (480/day, see etl/run_bronze.sh) and is independent of silver's refresh cadence.
+# (480/day, see services/etl/run_bronze.sh) and is independent of silver's refresh cadence.
 #
 # Image is built and pushed to GHCR by ../.github/workflows/build-push.yml on every push to
-# main that touches etl/ or deployment/Dockerfile — Portainer only pulls, it doesn't build.
+# main that touches services/etl/ — Portainer only pulls, it doesn't build.
 # Same image as silver.yml (identical Dockerfile/context); only the command differs.
 #
 # Env is injected by Portainer per stack ("Environment variables" field), not from the repo
@@ -26,7 +26,7 @@ services:
       # two OPENSKY_* values above become optional). Set it on hosts that cannot reach
       # opensky-network.org — which is every AWS host today.
       - OPENSKY_ENABLED=${OPENSKY_ENABLED:-true}
-      # Bounded by adsb.lol's 500 requests/day per IP; see etl/run_bronze.sh.
+      # Bounded by adsb.lol's 500 requests/day per IP; see services/etl/run_bronze.sh.
       - BRONZE_SLEEP_SECONDS=${BRONZE_SLEEP_SECONDS:-180}
     command: bash run_bronze.sh
     restart: unless-stopped

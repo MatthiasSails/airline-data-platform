@@ -28,7 +28,7 @@ MONGO_URI=mongodb+srv://airline-reader-ro:<PASSWORD>@<cluster>.mongodb.net/...  
 MONGO_URI_RW=mongodb+srv://airline-collector-rw:<PASSWORD>@<cluster>.mongodb.net/... # write
 ```
 
-The ETL (`etl/bronze.py`, `etl/silver.py`) reads `MONGO_URL`, not `MONGO_URI`.
+The ETL (`services/etl/bronze.py`, `services/etl/silver.py`) reads `MONGO_URL`, not `MONGO_URI`.
 
 ---
 

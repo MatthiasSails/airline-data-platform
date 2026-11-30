@@ -5,10 +5,11 @@ __pycache__/
 *.pyc
 .env
 .env.*
+!.env.example
 .venv/
 *.log
 logs/
-etl/opensky_data
+services/etl/opensky_data
 
 # Local-only Claude Code memory (private infra pointers, never committed)
 CLAUDE.local.md

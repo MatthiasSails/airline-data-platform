@@ -2,7 +2,7 @@
 --
 -- Authoritative DDL recovered from the Supabase project (it was originally
 -- created directly in Supabase and never versioned). Captured here so the
--- Silver table is reproducible after a DROP. The loader is etl/silver.py.
+-- Silver table is reproducible after a DROP. The loader is services/etl/silver.py.
 --
 -- Keys: surrogate `id` PK plus a unique (icao24, time_position) constraint.
 -- The loader does a full refresh (TRUNCATE then insert the latest snapshot),

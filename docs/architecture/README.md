@@ -19,7 +19,7 @@ Related: [silver-layer-er.md](silver-layer-er.md) (the `map1` table) and the
 
 ## Bronze: raw landing zone
 
-`etl/bronze.py` stores every API response unchanged in MongoDB Atlas, every 180 s
+`services/etl/bronze.py` stores every API response unchanged in MongoDB Atlas, every 180 s
 ([ADR 004](../adr/004-mongo-as-multisource-hub.md)). Two feeds: OpenSky `/states/all` (OAuth2,
 richer) and adsb.lol (no authentication, same area). A TTL index removes snapshots after 6 hours.
 
@@ -28,7 +28,7 @@ graph LR
     OS["OpenSky States API<br/>/states/all<br/>OAuth2"]
     ADSB["adsb.lol API<br/>public REST, no auth<br/>same geo coverage as OpenSky BBOX"]
 
-    OS -->|state vectors| COL["Collectors<br/>(etl/bronze.py)"]
+    OS -->|state vectors| COL["Collectors<br/>(services/etl/bronze.py)"]
     ADSB -->|raw snapshots| COL
 
     COL -->|insert| CON["Mongo connector"]
@@ -46,7 +46,7 @@ graph LR
 
 ## Silver: the `map1` table
 
-`etl/silver.py` flattens the latest Bronze snapshot into the single table `map1` (raw values, no
+`services/etl/silver.py` flattens the latest Bronze snapshot into the single table `map1` (raw values, no
 dimensions) about every 20 s. It takes whichever snapshot is freshest by `fetched_at`
 ([ADR 014](../adr/014-adsb-lol-silver-fallback.md)). OpenSky blocks the production VM's AWS
 address, so in production that is adsb.lol.
@@ -74,9 +74,9 @@ Two independent implementations read the same `map1` table, each behind its own 
 ```mermaid
 graph LR
     PG["Supabase Postgres (Silver)<br/>map1"]
-    PG -->|psycopg2| ST["Streamlit dashboard<br/>03-gold/dashboard<br/>airline-dashboard.matthiaskoehler.com"]
-    PG -->|asyncpg, read-only| API["FastAPI<br/>03-gold-dash/api<br/>/health · /aircraft/current"]
-    API -->|polls every 45s| DASH["Dash map<br/>03-gold-dash/dashboard"]
+    PG -->|psycopg2| ST["Streamlit dashboard<br/>services/streamlit-map<br/>airline-dashboard.matthiaskoehler.com"]
+    PG -->|asyncpg, read-only| API["FastAPI<br/>services/api<br/>/health · /aircraft/current"]
+    API -->|polls every 45s| DASH["Dash map<br/>services/dash-map"]
     DASH -->|Cloudflare Tunnel| TUN["airlive.matthiaskoehler.com"]
 
     style PG fill:#0066CC,color:#fff
@@ -86,10 +86,10 @@ graph LR
     style TUN fill:#475569,color:#fff
 ```
 
-- **`03-gold/dashboard`:** Streamlit, reads `map1` with psycopg2; VM only (`deployment/dashboard.yml`).
-- **`03-gold-dash/`:** read-only FastAPI (`api/`, asyncpg over the session pooler) and a Dash map
-  (`dashboard/`) that polls it every 45 s; on the VM (`deployment/gold-dash.yml`) and on EKS
-  ([Kubernetes](#kubernetes-eks)).
+- **`services/streamlit-map`:** Streamlit, reads `map1` with psycopg2; VM only (`deployment/dashboard.yml`).
+- **`services/api` and `services/dash-map`:** read-only FastAPI (asyncpg over the session
+  pooler) and a Dash map that polls it every 45 s; on the VM (`deployment/gold-dash.yml`) and on
+  EKS ([Kubernetes](#kubernetes-eks)).
 - Both show positions, aircraft and airline only. The live state feed has no origin, destination
   or schedule, so there are no route or delay views.
 
@@ -168,7 +168,7 @@ graph LR
 - **MongoDB Atlas:** written by `etl_bronze`, read by `etl_silver`.
 - **Supabase Postgres:** `etl_silver` and `adsb_dashboard` use the IPv6-only direct connection
   and therefore host networking; `gold_api` uses the IPv4 session pooler
-  ([03-gold-dash/README.md](../../03-gold-dash/README.md)).
+  ([services/README.md](../../services/README.md)).
 
 ### Network exposure
 

@@ -5,7 +5,7 @@ Stored in the collection `states_all`.
 
 ## Authentication
 
-OAuth2 client credentials. `etl/bronze.py` requests a token and sends it as
+OAuth2 client credentials. `services/etl/bronze.py` requests a token and sends it as
 `Authorization: Bearer <token>`:
 
 ```
@@ -33,7 +33,7 @@ GET https://opensky-network.org/api/states/all?lamin=47&lamax=52&lomin=5&lomax=1
 ```
 
 The box spans 47° to 52° north and 5° to 15° east. The response holds a time stamp and a list of
-state vectors; each is a positional array. `etl/silver.py` uses these fields:
+state vectors; each is a positional array. `services/etl/silver.py` uses these fields:
 
 | Field | Meaning |
 |---|---|
