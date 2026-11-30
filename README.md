@@ -267,7 +267,9 @@ volumes: Prometheus keeps its 12 h in an `emptyDir`, and Grafana's dashboard is 
 | Why the design is what it is | [docs/adr/](docs/adr/README.md) |
 | Scope and requirements of both bootcamps | [docs/requirements/](docs/requirements/README.md) |
 | VM stacks, Q environment, Portainer API | [deployment/README.md](deployment/README.md), [deployment/scripts/README.md](deployment/scripts/README.md) |
+| EKS cluster: layout, build/teardown, what CI applies | [k8s/README.md](k8s/README.md) |
 | Monitoring runbook | [k8s/monitoring/README.md](k8s/monitoring/README.md) |
+| Terraform roots and their status | [infra/README.md](infra/README.md) |
 | Tunnel and DNS (Terraform) | [infra/eks-hello-tunnel/README.md](infra/eks-hello-tunnel/README.md) |
 | CI deploy role (Terraform) | [infra/eks-deploy-role/README.md](infra/eks-deploy-role/README.md) |
 
