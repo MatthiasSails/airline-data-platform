@@ -1,12 +1,12 @@
-# Cloud Engineering bootcamp — requirements and status
+# Cloud Engineering bootcamp: requirements and status
 
-The second DataScientest bootcamp (Cloud Engineering) is an **individual project** that takes this
+The second DataScientest bootcamp (Cloud Engineering) is an individual project that takes this
 platform from a single Docker host to Kubernetes. The programme sets ten requirements for every
 project; the application has to run on a Kubernetes cluster. They are summarised here in our own
 words, each with where the evidence is in this repository.
 
-Platform choice: Amazon EKS in our own AWS account, not a local distribution — see
-[ADR 021](../adr/021-container-platform-and-database.md).
+Platform: Amazon EKS in our own AWS account, not a local distribution
+([ADR 021](../adr/021-container-platform-and-database.md)).
 
 **Status as of 2026-11-30.** "Met" refers to the mandatory part of each requirement.
 
