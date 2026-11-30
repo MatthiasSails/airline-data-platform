@@ -209,8 +209,9 @@ deployed into, was deleted on 2026-11-20 to save cost; `infra/q-vm/` rebuilds it
   which tag they pull.
 - **The deploy waits for the build.** `deploy-eks.yml` starts from the finished build
   (`workflow_run`), so the pods never pull an image that is not pushed yet.
-- **Branching:** GitHub Flow, feature branches into `main`, squash merge, no direct pushes
-  ([ADR 012](docs/adr/012-github-flow-branch-merge.md)). There is no long-lived `dev` branch.
+- **Branching:** GitHub Flow, feature branches into `main`, squash merge
+  ([ADR 012](docs/adr/012-github-flow-branch-merge.md)). A ruleset on `main` blocks direct and
+  force pushes and requires the check `ci-ok`. There is no long-lived `dev` branch.
 
 The diagram is in [docs/architecture/README.md](docs/architecture/README.md#cicd-pipeline).
 
