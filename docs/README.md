@@ -10,7 +10,7 @@ next to the code, in each module's own README.
 | [adr/](adr/) | Architecture Decision Records — *why* the design looks like it does |
 | [architecture/](architecture/) | Data flow, Silver ER model, diagrams |
 | [data-sources/](data-sources/) | External API references (OpenSky, adsb.lol, market overview) |
-| [report/](report/) | DataScientest deliverables: Cloud Engineering presentation (PDF), Data Engineer report |
+| [report/](report/) | Final presentations of both bootcamps (PDF) |
 | [mongodb-access.md](mongodb-access.md) | MongoDB Atlas team access — users, roles, connection, secrets |
 | [vm-access.md](vm-access.md) | AWS Lightsail VM — SSH access, running services, team keys |
 

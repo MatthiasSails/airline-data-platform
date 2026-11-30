@@ -1,26 +1,26 @@
-# Project Report
+# Final presentations
 
-DataScientest project deliverables, one section per bootcamp.
+The project ran through two DataScientest bootcamps. Each ended with a defense; the slides are
+published here as PDF.
 
-## Cloud Engineering (bootcamp 2)
+| Bootcamp | Defense | Slides | Team |
+|---|---|---|---|
+| Data Engineer | 22 Jul 2026 | [airline-data-engineer.pdf](data-engineer/airline-data-engineer.pdf), 14 slides | Matthias Köhler, Chaithra, Pavel |
+| Cloud Engineering | 30 Nov 2026 | [airline-cloud-engineering.pdf](cloud-engineering/airline-cloud-engineering.pdf), 17 slides + 7 appendix | Matthias Köhler |
 
-[cloud-engineering/airline-cloud-engineering.pdf](cloud-engineering/airline-cloud-engineering.pdf):
-the final presentation, 30 Nov 2026. It follows the ten project requirements, shows which of them
-the July platform already met, and where this bootcamp added to it: Amazon EKS, Infrastructure as
-Code, deployment from GitHub Actions via OIDC, monitoring with Prometheus and Grafana. Slides 18–24
-are a technical appendix. The requirement status behind it is
+## Data Engineer
+
+The pipeline from ingestion to dashboard: the Bronze, Silver and Gold layers, the four pillars
+ingestion, OLTP, OLAP and consumption, the project workflow on GitHub, the map of cloud services,
+and the security setup. Two details were removed for publication: the
+teammates' surnames and one line about a database network setting.
+
+## Cloud Engineering
+
+The ten project requirements in order. For each, the slides show whether the July platform already
+met it or what this bootcamp added: Amazon EKS, infrastructure as code, deployment from GitHub
+Actions via OIDC, and monitoring with Prometheus and Grafana. Slide 2 compares the infrastructure
+in July with November. The requirement status behind the talk is
 [docs/requirements/cloud-engineering.md](../requirements/cloud-engineering.md).
 
-Only the PDF is published here; the editable source is kept outside the repository.
-
-## Data Engineer (bootcamp 1)
-
-Home of the final project report.
-
-Structure follows the DE project narrative arc (see the reference exemplars): Introduction →
-Architecture → Data Collection → Data Modeling → Data Consumption → API → Containerisation →
-Orchestration → Results → Limitations → Conclusion. The ML chapter is **not applicable** — this is a
-pure data-engineering pipeline (live OpenSky States → Bronze → Silver), so that chapter is replaced
-by deeper Silver-modeling coverage.
-
-_Status: to be written._
+Only the PDFs are published; the editable sources are kept outside the repository.

@@ -266,6 +266,7 @@ volumes: Prometheus keeps its 12 h in an `emptyDir`, and Grafana's dashboard is 
 | Diagrams: components, CI/CD, infrastructure, Kubernetes | [docs/architecture/](docs/architecture/README.md) |
 | Why the design is what it is | [docs/adr/](docs/adr/README.md) |
 | Scope and requirements of both bootcamps | [docs/requirements/](docs/requirements/README.md) |
+| Final presentations of both bootcamps (PDF) | [docs/report/](docs/report/README.md) |
 | VM stacks, Q environment, Portainer API | [deployment/README.md](deployment/README.md), [deployment/scripts/README.md](deployment/scripts/README.md) |
 | EKS cluster: layout, build/teardown, what CI applies | [k8s/README.md](k8s/README.md) |
 | Monitoring runbook | [k8s/monitoring/README.md](k8s/monitoring/README.md) |

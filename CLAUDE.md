@@ -57,6 +57,10 @@ See [ADR 012](docs/adr/012-github-flow-branch-merge.md) for branching and merge 
   changed file before committing, not just prose — for bare IPv4 addresses, `ghp_`, `supabase.co`,
   `mongodb.net`, and the private domain named in `CLAUDE.local.md`. (Spelling that domain out
   here would be the same mistake this bullet is about.)
+- **One exception, decided 2026-11-30:** the public hostnames of the two dashboards and the
+  landing page may appear in published material (the presentation PDFs in `docs/report/` show
+  them); they exist to be visited. Every other hostname under that domain — Portainer, tunnels,
+  anything internal — stays out. A grep hit for the domain therefore needs a look, not a reflex.
 
 **Coding standards:**
 - Python 3.12+, type hints, `pathlib`, logging instead of `print()`.
