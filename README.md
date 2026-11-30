@@ -185,8 +185,8 @@ deployed into, was deleted on 2026-11-20 to save cost; `infra/q-vm/` rebuilds it
 ### Deploy a change
 
 1. Branch off `main` (`feature/…`, `fix/…`, `chore/…`) and open a pull request.
-2. CI builds every image (`:pr-<N>`, `:sha-<short>`) and runs the tests. A red check blocks the
-   merge ([ADR 020](docs/adr/020-solo-maintainer-review-gate.md)).
+2. CI runs the tests and builds every image (`:pr-<N>`, `:sha-<short>`) when the change touches
+   them. The merge waits for the check `ci-ok` ([ADR 020](docs/adr/020-solo-maintainer-review-gate.md)).
 3. Squash-merge to `main`. CI builds `:latest` + `:sha-<short>`.
 4. **EKS:** `deploy-eks.yml` applies the manifests and restarts the Deployments; a rolling update
    keeps two pods ready throughout. If the cluster is deleted, the run ends with a notice.
@@ -201,8 +201,7 @@ deployed into, was deleted on 2026-11-20 to save cost; `infra/q-vm/` rebuilds it
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| [`build-push.yml`](.github/workflows/build-push.yml) | pull request or push to `main` touching application code | builds seven images, pushes them to GHCR with `:sha-<short>` plus `:pr-<N>` or `:latest`; on a PR also points the Q stacks at the PR images |
-| [`tests.yml`](.github/workflows/tests.yml) | pull request or push touching `services/etl/` | runs pytest |
+| [`ci.yml`](.github/workflows/ci.yml) | every pull request; push to `main` touching `services/` | runs pytest, builds seven images and pushes them to GHCR with `:sha-<short>` plus `:pr-<N>` or `:latest`; on a PR also points the Q stacks at the PR images. Jobs whose files are unchanged are skipped. `ci-ok` sums up the result |
 | [`deploy-eks.yml`](.github/workflows/deploy-eks.yml) | build of `main` succeeded, a manifest changed, or manual | assumes the AWS deploy role via OIDC, `kubectl apply`, `rollout restart`, `rollout status` |
 | [`q-reset.yml`](.github/workflows/q-reset.yml) | main build finished, or a PR closed unmerged | points the Q stacks back at `:latest` |
 

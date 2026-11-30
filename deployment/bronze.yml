@@ -1,5 +1,5 @@
 # airline-etl-bronze: fetches adsb.lol (and OpenSky) into MongoDB every 180 s.
-# Image built by .github/workflows/build-push.yml; environment set in Portainer
+# Image built by .github/workflows/ci.yml; environment set in Portainer
 # (deployment/README.md).
 services:
   bronze:

@@ -1,6 +1,6 @@
 # airline-gold-dash: read-only FastAPI and the Dash map, one stack because the map waits
 # for a healthy API. DATABASE_URL is the IPv4 session pooler, so the bridge network works.
-# Image built by .github/workflows/build-push.yml; environment set in Portainer
+# Image built by .github/workflows/ci.yml; environment set in Portainer
 # (deployment/README.md).
 # IMAGE_TAG is unset in production (latest); Q sets pr-<N>.
 services:

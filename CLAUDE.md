@@ -10,7 +10,8 @@ Branching: [ADR 012](docs/adr/012-github-flow-branch-merge.md). Review gate:
 
 - **Every change goes through a pull request**; never push to `main`. Branches are `feature/`,
   `fix/` or `chore/`. `main` is always deployable.
-- **CI is the gate.** A red check blocks the merge: fix it, or state in the PR why it is unrelated.
+- **CI is the gate.** Branch protection requires the check `ci-ok` from `ci.yml`, which is green
+  only when every test and build job passed or was skipped. Never merge before it is green.
 - **Read the full diff before merging.** CI builds images and runs the ETL unit tests; it does
   not judge what a change does to production.
 - **Merge or close a PR in the session that opened it**, unless it is parked as a draft.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sets IMAGE_TAG on every Q stack and redeploys them. Called by build-push.yml (deploy-q)
+# Sets IMAGE_TAG on every Q stack and redeploys them. Called by ci.yml (deploy-q)
 # and q-reset.yml; runs the same from a terminal.
 #
 # Required env: PORTAINER_URL, PORTAINER_API_KEY, PORTAINER_Q_ENDPOINT_ID and

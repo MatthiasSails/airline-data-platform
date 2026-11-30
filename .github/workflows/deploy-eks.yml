@@ -8,7 +8,7 @@ name: Deploy to EKS
 # Ends with a notice when the cluster does not exist.
 on:
   workflow_run:
-    workflows: ["Build and push images"]
+    workflows: ["CI"]
     types: [completed]
     branches: [main]
   push:

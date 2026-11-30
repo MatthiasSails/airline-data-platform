@@ -2,7 +2,7 @@
 
 One folder per container image: code, Dockerfile, tests and README together
 ([ADR 022](../docs/adr/022-repository-layout-by-deployable-unit.md)).
-[build-push.yml](../.github/workflows/build-push.yml) builds each folder into its image.
+[ci.yml](../.github/workflows/ci.yml) builds each folder into its image.
 
 | Folder | Image | Runs |
 |---|---|---|
