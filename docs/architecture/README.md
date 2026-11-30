@@ -93,6 +93,11 @@ graph LR
 - Both show positions, aircraft and airline only. The live state feed has no origin, destination
   or schedule, so there are no route or delay views.
 
+<p>
+  <img src="../images/dash-map.jpg" width="49%" alt="Dash map">
+  <img src="../images/streamlit-map.jpg" width="49%" alt="Streamlit map">
+</p>
+
 ---
 
 ## Deployment on the VM

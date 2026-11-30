@@ -18,7 +18,7 @@ Postgres and serves them as a map. It was built across two DataScientest bootcam
 - **Decisions on record:** 18 Architecture Decision Records explain why the design is what it is
   ([docs/adr/](docs/adr/README.md)).
 
-![Live map](docs/images/dashboard-screenshot.jpg)
+![Dash map with 218 aircraft around Frankfurt, 30 Nov 2026](docs/images/dash-map.jpg)
 
 | Bootcamp | What it added |
 |---|---|
