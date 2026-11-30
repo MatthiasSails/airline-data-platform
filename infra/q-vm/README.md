@@ -1,5 +1,11 @@
 # infra/q-vm
 
+> **Status: destroyed on 2026-11-20** (`terraform destroy`; instance, static IP, attachment and
+> firewall rules removed). It had stopped answering status checks and was billed while running.
+> No snapshot was kept: `terraform apply` builds a new VM, but it gets a new IP, and the Portainer
+> agent, the Portainer endpoint and the Q stacks' auto-update have to be set up again by hand
+> (layer 2 below). While Q is gone, the `deploy-q` and `q-reset` jobs skip with a notice.
+
 Terraform for the Q (stage) VM (`aws-airline-q-1`) — the first Infrastructure-as-Code in this
 project. Scope is deliberately narrow: **VM provisioning only** (instance, static IP, firewall).
 Everything that runs *on* the VM is provisioned by other means — see "Three layers" below before
