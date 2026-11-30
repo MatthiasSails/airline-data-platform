@@ -37,9 +37,9 @@ built on the VM. Commands for inspecting and redeploying stacks: [scripts/README
 
 ## Q environment
 
-Q was a second VM that every pull request deployed into. It was deleted on 2026-11-20. Its files
-are still in the repository: [landing-q.yml](landing-q.yml), [q-cloudflared.yml](q-cloudflared.yml),
-[services/landing-q/](../services/landing-q/), [scripts/set-q-image-tag.sh](scripts/set-q-image-tag.sh), the
-`deploy-q` job in `ci.yml` and the workflow `q-reset.yml`. The other compose files serve both environments:
-`IMAGE_TAG` selects the image tag and `MAP_TABLE` selects `map1` or `q_map1`; production leaves
-both unset. [infra/q-vm/](../infra/q-vm/README.md) rebuilds the VM.
+Q was a second VM that every pull request deployed into. It was deleted on 2026-11-20, and CI no
+longer deploys to it. Its files are still in the repository: [landing-q.yml](landing-q.yml),
+[q-cloudflared.yml](q-cloudflared.yml) and [services/landing-q/](../services/landing-q/). The other
+compose files serve both environments: `IMAGE_TAG` selects the image tag and `MAP_TABLE` selects
+`map1` or `q_map1`; production leaves both unset. [infra/q-vm/](../infra/q-vm/README.md) rebuilds
+the VM.

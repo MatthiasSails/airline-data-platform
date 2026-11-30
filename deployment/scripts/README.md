@@ -46,15 +46,6 @@ Stack ids referenced above: `14` = `airline-etl-bronze`, `15` = `airline-etl-sil
 
 ---
 
-## set-q-image-tag.sh
-
-Points the Q stacks at an image tag; called by `ci.yml` (`deploy-q`) and `q-reset.yml`.
-It loops over `PORTAINER_Q_STACK_IDS` and skips stacks without `IMAGE_TAG`. When the Q endpoint
-is down it deploys nothing and ends with a notice, because a redeploy against an unreachable
-endpoint blocks the deployment queue, production included, for about 90 s per stack.
-
----
-
 ## Upgrading the Portainer server
 
 Portainer itself is not a stack: it runs from a hand-started `docker run` on the production VM,

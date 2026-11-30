@@ -401,7 +401,7 @@ graph TB
   [`deployment/scripts/README.md`](../../deployment/scripts/README.md).
 - **Trust boundary:** the deploy role trusts OIDC tokens from runs on `main` only, so a pull
   request cannot deploy. The rollout keeps two pods ready (`maxSurge 1`, `maxUnavailable 0`).
-- **Q environment:** on a pull request, `ci.yml` also points the Q stacks at the PR's
-  images and `q-reset.yml` resets them after the merge. The Q VM is deleted, so both skip with a
-  notice ([`deployment/README.md`](../../deployment/README.md#q-environment)).
+- **No credentials in CI:** the workflows authenticate with the built-in `GITHUB_TOKEN` and, for
+  EKS, with OIDC. The only repository secret is the deploy role's ARN. Nothing in CI can reach
+  Portainer.
 
