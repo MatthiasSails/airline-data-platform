@@ -16,8 +16,8 @@ consequences. A later decision gets a new ADR instead of a rewrite.
 | [007](007-decouple-from-liora-vm.md) | Decouple from Liora VM; Dedicated Cloud Compute + Neon Postgres | Accepted | 2026-05-27 |
 | [008](008-airline-attribution-star-schema.md) | Airline Attribution: Star (resolved `airline_icao`) over Snowflake | Accepted | 2026-06-02 |
 | [009](009-states-api-silver-model.md) | Silver Model: OpenSky States as central fact; adsb.lol Bronze-only | Accepted | 2026-06-02 |
-| [010](010-repo-layout-knowledge-vs-pipeline.md) | Repo Layout: `docs/` knowledge layer + numbered pipeline phases | Accepted | 2026-06-02 |
-| [011](011-layer-named-folders-connector-abstraction-ml.md) | Layer-named folders, data-connector abstraction, ML placement | Accepted | 2026-06-10 |
+| [010](010-repo-layout-knowledge-vs-pipeline.md) | Repo Layout: `docs/` knowledge layer + numbered pipeline phases | Folder rules superseded by 022 | 2026-06-02 |
+| [011](011-layer-named-folders-connector-abstraction-ml.md) | Layer-named folders, data-connector abstraction, ML placement | Folder rules superseded by 022 | 2026-06-10 |
 | [012](012-github-flow-branch-merge.md) | GitHub Flow: feature branches and squash merge | Accepted | 2026-06-23 |
 | [014](014-adsb-lol-silver-fallback.md) | adsb.lol Promoted to Silver as an Operational Fallback (OpenSky VM egress block) | Accepted | 2026-06-30 |
 | [015](015-etl-scheduling-docker-loop.md) | ETL Scheduling Stays a Docker Loop, Not systemd | Accepted | 2026-07-01 |
@@ -25,6 +25,7 @@ consequences. A later decision gets a new ADR instead of a rewrite.
 | [019](019-cloudflare-tunnel-ingress.md) | Cloudflare Tunnel as the Only Ingress; No Reverse Proxy, No Inbound Web Ports | Accepted | 2026-07-05 |
 | [020](020-solo-maintainer-review-gate.md) | Solo maintainer: CI replaces the second reviewer | Accepted | 2026-11-19 |
 | [021](021-container-platform-and-database.md) | Amazon EKS for the serving layer; the VM keeps the ETL, Supabase stays | Accepted | 2026-11-30 |
+| [022](022-repository-layout-by-deployable-unit.md) | Repository layout by deployable unit | Accepted | 2026-11-30 |
 
 Numbers 013, 016 and 017 are reserved for drafts that are not published yet.
 

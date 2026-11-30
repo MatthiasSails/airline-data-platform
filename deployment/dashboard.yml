@@ -10,7 +10,7 @@
 # not from the repo .env (which is gitignored and absent in the GitOps clone).
 #
 # Image is built and pushed to GHCR by .github/workflows/build-push.yml on every push to
-# main that touches 03-gold/dashboard/ — Portainer only pulls, it doesn't build. pull_policy
+# main that touches services/streamlit-map/ — Portainer only pulls, it doesn't build. pull_policy
 # always is required because :latest is a mutable tag; without it, a redeploy with an
 # already-cached local image would silently keep running the old code.
 services:

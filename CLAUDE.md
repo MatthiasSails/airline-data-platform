@@ -67,12 +67,11 @@ Streamlit map (Gold). Overview: [README.md](README.md). Diagrams: [docs/architec
 
 | Path | Content |
 |---|---|
-| `etl/` | Bronze and Silver: `bronze.py`, `silver.py`, the `run_*.sh` loops |
-| `03-gold-dash/` | FastAPI and Dash map |
-| `03-gold/dashboard/` | Streamlit map |
-| `ml/` | Flight-delay prediction service |
+| `services/` | One folder per container image with code, Dockerfile, tests and README ([ADR 022](docs/adr/022-repository-layout-by-deployable-unit.md)) |
+| `services/etl/` | Bronze and Silver: `bronze.py`, `silver.py`, the `run_*.sh` loops, unit tests |
+| `services/api/`, `services/dash-map/`, `services/streamlit-map/` | FastAPI, Dash map, Streamlit map |
+| `services/landing/`, `services/ml/` | Landing page, flight-delay prediction service |
 | `deployment/` | Compose files for the Portainer stacks on the VM, Portainer tooling |
 | `k8s/` | EKS cluster config, manifests, External Secrets, monitoring |
 | `infra/` | Terraform roots |
-| `tests/` | ETL unit tests |
 | `docs/` | Requirements, ADRs, architecture, data sources, presentations |

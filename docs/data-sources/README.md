@@ -1,6 +1,6 @@
 # Data sources
 
-Both live sources are polled by [etl/bronze.py](../../etl/bronze.py) every 180 s and stored
+Both live sources are polled by [services/etl/bronze.py](../../services/etl/bronze.py) every 180 s and stored
 unchanged in MongoDB Atlas, database `airlines` ([ADR 004](../adr/004-mongo-as-multisource-hub.md)).
 
 | Page | Content |

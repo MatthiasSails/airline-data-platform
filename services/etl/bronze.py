@@ -69,7 +69,7 @@ ADSB_URL = f"{ADSB_BASE_URL}/lat/{ADSB_GEO['lat']}/lon/{ADSB_GEO['lon']}/dist/{A
 
 # adsb.lol quota: 500 requests/day per client IP, advertised on every response as
 # `x-ratelimit-limit: 500, 500;w=86400`. That caps how fresh the data can ever be at
-# ~173s between samples, independent of the loop interval — see etl/run_bronze.sh, which
+# ~173s between samples, independent of the loop interval — see services/etl/run_bronze.sh, which
 # owns the cadence. Over quota the API answers 429 with `x-envoy-ratelimited: true` and
 # `x-ratelimit-remaining: 0`; log_credits below surfaces those headers so an exhausted
 # quota is visible in the logs instead of looking like a generic rate-limit hiccup.

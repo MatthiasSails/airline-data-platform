@@ -14,7 +14,7 @@ services:
       retries: 3
 
   dashboard:
-    build: ./dashboard
+    build: ./dash-map
     environment:
       - API_BASE_URL=http://api:8000
     depends_on:
@@ -24,7 +24,7 @@ services:
     ports:
       - "8050:8050"
     volumes:
-      - ./dashboard:/app
+      - ./dash-map:/app
 
 networks:
   appnet:
