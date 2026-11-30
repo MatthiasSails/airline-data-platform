@@ -1,23 +1,11 @@
 name: Deploy to EKS
 
-# Push-based deploy to the EKS hello-world cluster (k8s/hello/). Unlike Portainer on the
-# VM, nothing inside the cluster watches git or the registry, and Kubernetes does not
-# notice a new :latest on its own — so this workflow applies the manifests and restarts
-# the Deployments that run :latest images.
-#
-# AWS access without a stored key: GitHub issues a short-lived OIDC token per run, AWS
-# exchanges it for credentials of the role github-actions-eks-deploy
-# (infra/eks-deploy-role/). That role's trust policy accepts runs from main only, and
-# inside the cluster it has AmazonEKSEditPolicy in the default namespace.
-#
-# Triggers:
-#   workflow_run      -> after "Build and push images" succeeded for a push to main, so
-#                        the new :latest exists before the pods pull it (no build race)
-#   push (k8s paths)  -> a manifest-only change; build-push.yml does not run for those
-#   workflow_dispatch -> manual run, also used by k8s/hello/up.sh after a rebuild
-#
-# The cluster is deleted between sessions to save cost. When it is not there, the run
-# ends with a notice instead of failing.
+# Applies the manifests in k8s/hello/ and restarts the Deployments that run :latest.
+# AWS access through GitHub OIDC and the role in infra/eks-deploy-role/, which trusts main only.
+#   workflow_run      -> after a successful build of main, so :latest exists before pods pull it
+#   push (k8s paths)  -> a manifest-only change
+#   workflow_dispatch -> manual, also used by k8s/hello/up.sh
+# Ends with a notice when the cluster does not exist.
 on:
   workflow_run:
     workflows: ["Build and push images"]
@@ -47,15 +35,13 @@ env:
 
 jobs:
   deploy:
-    # workflow_run also fires for failed builds and for pull-request builds; deploy only
-    # after a successful build of main.
+    # workflow_run also fires for failed and pull-request builds.
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    # No `environment:` here: it would change the token's sub claim to
-    # repo:<repo>:environment:<name>, and the role's trust policy would refuse it.
+    # No environment: it would change the token's sub claim, which the trust policy rejects.
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,8 +83,7 @@ jobs:
         if: steps.cluster.outputs.up == 'true'
         run: aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION"
 
-      # Only built-in kinds: the ExternalSecret lives in gold-secret.yaml and is applied
-      # at cluster build time, because AmazonEKSEditPolicy does not cover CRDs.
+      # Built-in kinds only; AmazonEKSEditPolicy does not cover the ExternalSecret.
       - name: Apply manifests
         if: steps.cluster.outputs.up == 'true'
         run: |
@@ -107,12 +92,9 @@ jobs:
             -f k8s/hello/cloudflared.yaml \
             -f k8s/hello/gold.yaml
 
-      # The pod template does not change when only the image behind :latest changes, so
-      # apply alone would not roll anything. A restart is a normal rolling update: with 2
-      # replicas and the default strategy (maxSurge 25% -> 1, maxUnavailable 25% -> 0) one
-      # extra pod starts, becomes ready, then an old one stops — never fewer than 2 ready.
-      # imagePullPolicy: Always makes the new pods pull the current :latest.
-      # cloudflared runs a pinned version and is left alone.
+      # A new image behind :latest does not change the pod template, so apply alone rolls
+      # nothing. The restart is a rolling update that keeps two pods ready; imagePullPolicy
+      # Always pulls the current :latest. cloudflared is pinned and not restarted.
       - name: Restart Deployments that run :latest
         if: steps.cluster.outputs.up == 'true'
         run: kubectl rollout restart deployment/landing deployment/api deployment/gold-dashboard
