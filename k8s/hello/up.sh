@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
-# Build the EKS hello-world cluster from nothing, in the order the parts depend on
-# each other, and hand the first deploy to the GitHub workflow.
-#
-#   k8s/hello/up.sh            (from anywhere; takes ~20 min, most of it eksctl)
-#
-# Safe to re-run: every step checks or is idempotent, so a run that stopped halfway
-# continues where it left off. Tear down with k8s/hello/down.sh.
-#
-# Needs: eksctl, kubectl, helm, terraform, gh, the AWS profile `eks`, and the local
-# Terraform state of infra/eks-hello-tunnel (it holds the tunnel token).
+# Builds the EKS cluster and everything on it, then hands the first deploy to GitHub
+# Actions. About 20 minutes; every step is idempotent, so a stopped run can be repeated.
+# Needs eksctl, kubectl, helm, terraform, gh, the AWS profile eks and the local Terraform
+# state of infra/eks-hello-tunnel (it holds the tunnel token).
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."          # repo root, so all paths below are repo-relative
@@ -21,8 +15,7 @@ KPS_VERSION=94.2.2                  # kube-prometheus-stack; keep in step with k
 
 step() { printf '\n==> %s\n' "$*"; }
 
-# Retry a command a few times: right after Helm returns, the ESO admission webhook can
-# still refuse connections for a few seconds.
+# The ESO webhook can refuse connections for a few seconds after Helm returns.
 retry() {
   local n
   for n in 1 2 3 4 5 6; do
@@ -38,13 +31,12 @@ if aws eks describe-cluster --name "$CLUSTER" --region "$REGION" >/dev/null 2>&1
   echo "   exists, skipping eksctl create"
   eksctl utils write-kubeconfig --cluster "$CLUSTER" --region "$REGION" >/dev/null
 else
-  # Also creates the Pod Identity add-on and the ESO role (iam section of cluster.yaml)
-  # and writes the kubeconfig context.
+  # Includes the Pod Identity add-on, the ESO role and the kubeconfig context.
   eksctl create cluster -f k8s/hello/cluster.yaml
 fi
 
 step "2/9 Console access for admin-mk"
-# Not in cluster.yaml because the ARN carries the account id; read it at run time.
+# Not in cluster.yaml: the ARN contains the account id.
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 ADMIN_ARN="arn:aws:iam::${ACCOUNT_ID}:user/admin-mk"
 if aws eks describe-access-entry --cluster-name "$CLUSTER" --region "$REGION" \
@@ -61,10 +53,8 @@ aws eks associate-access-policy --cluster-name "$CLUSTER" --region "$REGION" \
 unset ACCOUNT_ID ADMIN_ARN
 
 step "3/9 Deploy role access entry (infra/eks-deploy-role)"
-# The IAM role survives a cluster deletion, its access entry does not. Terraform notices
-# the missing entry on refresh and plans to recreate it. Deliberately interactive (no
-# -auto-approve): read the plan — it should only add the access entry and its policy
-# association. Anything else means the code or the account changed; answer "no".
+# The role survives a cluster deletion, its access entry does not. Interactive on purpose:
+# the plan should only add the access entry and its policy association; otherwise answer no.
 terraform -chdir=infra/eks-deploy-role init -input=false >/dev/null
 terraform -chdir=infra/eks-deploy-role apply
 
@@ -84,14 +74,14 @@ retry kubectl apply -f k8s/hello/gold-secret.yaml
 kubectl wait --for=condition=Ready externalsecret/gold-api-db --timeout=2m
 
 step "7/9 Tunnel connector token"
-# Read from the local Terraform state; never printed, piped straight into the Secret.
+# From the local Terraform state straight into the Secret, never printed.
 terraform -chdir=infra/eks-hello-tunnel output -raw tunnel_token \
   | kubectl create secret generic cloudflared-token --from-file=token=/dev/stdin \
       --dry-run=client -o yaml \
   | kubectl apply -f -
 
 step "8/9 Monitoring: kube-prometheus-stack $KPS_VERSION + architecture dashboard"
-# Prometheus + Grafana in namespace monitoring; see k8s/monitoring/README.md.
+# Prometheus and Grafana; k8s/monitoring/README.md.
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null 2>&1 || true
 helm repo update prometheus-community >/dev/null
 helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
@@ -105,7 +95,7 @@ kubectl -n monitoring create configmap grafana-dashboard-architecture \
   | kubectl apply -f -
 
 step "9/9 First deploy via GitHub Actions"
-# Same path as every later deploy: the workflow applies landing, cloudflared and gold.
+# The same path as every later deploy.
 gh workflow run deploy-eks.yml --ref main
 sleep 5
 echo "   started. Follow it with:  gh run watch \$(gh run list --workflow deploy-eks.yml --limit 1 --json databaseId --jq '.[0].databaseId')"

@@ -1,42 +1,19 @@
 #!/usr/bin/env python3
 """Operate the Portainer-managed stacks from the command line.
 
-Read-only by default; the only write is `redeploy`, and it needs --apply.
+Read-only by default; the only write is `redeploy`, and it needs --apply. Runbook:
+README.md. Rules this tool follows:
 
-Why this exists: on 2026-11-19 a data outage took several hours to diagnose, and most of
-that time went into building these queries from scratch. The answers that mattered —
-"is the container actually running the code we merged?", "why is the deploy stuck?" —
-were not visible in the Portainer UI, which reported success throughout. See the runbook
-in README.md for question -> command.
+  * Send a curl User-Agent; Cloudflare rejects urllib's default with 403 (error 1010).
+  * `git/redeploy` is PUT. It replaces the stack's whole Env array, so `redeploy --set`
+    reads the stack and changes one entry.
+  * HTTP 409 is a deployment lock; a Portainer restart clears a stale one.
+  * Only the container's image id proves a deploy; `watch` and `endpoints` print it.
+  * Since Portainer 2.45 `git/redeploy` is asynchronous, so `watch` follows the stack's
+    DeploymentStatus; `redeploy --apply --watch` snapshots before sending. It returns 403
+    when endpointId differs from the stack's environment.
 
-Hard-won details encoded here, all verified against Portainer 2.42:
-
-  * Cloudflare blocks urllib's default User-Agent with a 403 (error 1010) before the
-    request ever reaches Portainer. A browser-ish or curl UA is required.
-  * `git/redeploy` is PUT, not POST. POST returns 405.
-  * `git/redeploy` REPLACES the stack's entire Env array. Posting a partial list wipes
-    the rest — this once crash-looped gold_api on a missing DATABASE_URL. So: GET the
-    stack, mutate one entry in the array it returns, PUT the whole array back. That is
-    what `redeploy --set` does; never hand-build an env list.
-  * HTTP 409 "deployment already in progress" is a lock, not an unreachable endpoint. If
-    it persists, a deployment died holding it; restarting the Portainer container clears
-    it (running containers are unaffected, verified).
-  * A 200 from redeploy does NOT mean a container was recreated, and it does not even
-    mean the endpoint was reachable. Confirm with `watch` or `endpoints`, which report
-    the container's image id — the only trustworthy signal.
-
-Changed in Portainer 2.45 (upgraded 2026-11-19):
-
-  * `git/redeploy` is asynchronous: HTTP 200 after about a second, the deployment runs
-    afterwards with the stack in status 3 ("deploying"). UpdateDate changes at once, so it
-    says nothing about completion; `watch` follows the stack's DeploymentStatus instead.
-    Because a fast deployment can finish before a separately started `watch` takes its
-    first look, prefer `redeploy --apply --watch <container>`, which snapshots first.
-  * `git/redeploy` returns 403 when endpointId differs from the stack's environment.
-  * The 409 lock still happens on 2.45.4: a deployment sits in "deploying" with no Docker
-    activity behind it, and only a Portainer restart clears it.
-
-Token: macOS Keychain item `portainer_api_mk`. Never pass it on the command line.
+Token: macOS Keychain item `portainer_api_mk`, never on the command line.
 """
 
 import argparse
@@ -49,9 +26,7 @@ import time
 import urllib.error
 import urllib.request
 
-# The Portainer base URL is deliberately NOT hardcoded: this repository is public and
-# internal hostnames do not belong in tracked files. Export PORTAINER_URL (the same
-# value the GitHub Actions secret carries); the local pointer lives in CLAUDE.local.md.
+# Not hardcoded: the repository is public. Export PORTAINER_URL.
 BASE = (os.environ.get("PORTAINER_URL") or "").rstrip("/") + "/api"
 DEFAULT_ENDPOINT = 3  # the production VM's Docker environment
 KEYCHAIN_ITEM = os.environ.get("PORTAINER_KEYCHAIN_ITEM", "portainer_api_mk")
@@ -179,8 +154,7 @@ def cmd_logs(args, token):
         line = line.strip()
         if not line:
             continue
-        # Filter first, so "withheld" counts only lines that matched --grep. Counting
-        # across the whole log read as a hidden match when there was none.
+        # Filter first, so "withheld" counts only lines that matched --grep.
         if args.grep and args.grep.lower() not in line.lower():
             continue
         if SECRET.search(line):
@@ -231,8 +205,7 @@ def cmd_redeploy(args, token):
         print("\nDRY RUN — nothing sent. Re-run with --apply.")
         return
 
-    # Snapshot before sending: on Portainer 2.45 a quick deployment can be over before a
-    # watch started afterwards takes its first look.
+    # Snapshot before sending; a fast deployment can finish before a later look.
     before = snapshot(token, args.stack_id, args.endpoint, args.watch) if args.watch else None
 
     try:
@@ -280,8 +253,7 @@ def snapshot(token, stack_id, endpoint, container) -> dict:
 def wait_for_deploy(token, stack_id, endpoint, container, first, timeout, interval):
     """Wait until the container changes or a deployment newer than `first` finishes.
 
-    Settling on the stack's UpdateDate is wrong since Portainer 2.45: it changes the
-    moment the asynchronous redeploy is accepted, long before anything is pulled.
+    UpdateDate is no signal: it changes as soon as the redeploy is accepted.
     """
     print(f"start: commit={first['commit']} "
           f"deploy={STACK_STATUS.get(first['deploy'], first['deploy'])}"

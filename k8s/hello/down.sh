@@ -1,14 +1,7 @@
 #!/usr/bin/env bash
-# Delete the EKS hello-world cluster, then check that nothing billable is left over.
-#
-#   k8s/hello/down.sh          (asks before deleting; takes ~10-15 min)
-#
-# What survives on purpose (costs nothing, reused by k8s/hello/up.sh):
-#   - IAM deploy role + GitHub OIDC provider (infra/eks-deploy-role)
-#   - SSM parameter /airline/gold-api/DATABASE_URL
-#   - Cloudflare tunnel and DNS (infra/eks-hello-tunnel); the hostnames show a
-#     Cloudflare error page until the cluster is back
-#   - the GitHub secret AWS_DEPLOY_ROLE_ARN; deploy-eks.yml skips with a notice
+# Deletes the EKS cluster after asking, then checks that nothing billable is left
+# (10 to 15 minutes). Kept, free and reused by up.sh: the IAM deploy role and OIDC provider,
+# the SSM parameter, the Cloudflare tunnel and DNS, the GitHub secret AWS_DEPLOY_ROLE_ARN.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

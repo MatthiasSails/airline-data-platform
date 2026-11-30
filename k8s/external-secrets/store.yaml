@@ -1,10 +1,5 @@
-# Cluster-wide connection to AWS SSM Parameter Store (eu-central-1).
-#
-# No auth block: the ESO controller uses the AWS default credential chain, which on
-# EKS picks up the Pod Identity credentials of its ServiceAccount. The IAM role only
-# allows ssm:GetParameter* below /airline/ (see k8s/hello/cluster.yaml).
-#
-# Apply: kubectl apply -f k8s/external-secrets/store.yaml
+# SSM Parameter Store in eu-central-1. No auth block: the controller uses its Pod Identity
+# credentials, limited to ssm:GetParameter* below /airline/ (k8s/hello/cluster.yaml).
 apiVersion: external-secrets.io/v1
 kind: ClusterSecretStore
 metadata:

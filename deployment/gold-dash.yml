@@ -1,22 +1,8 @@
-# airline-gold-dash stack — read-only FastAPI (api) + Dash frontend (dashboard) over the Silver
-# layer (Supabase), exposed at airlive.<domain> via the Cloudflare Tunnel directly to
-# 127.0.0.1:8050 (no reverse proxy on the VM — see docs/architecture/README.md).
-#
-# api and dashboard are one stack, not two: they share a release cycle and a hard runtime
-# dependency (dashboard depends_on api being healthy), unlike bronze/silver which were split
-# because they have independent cadences and failure domains.
-#
-# Images are built and pushed to GHCR by ../.github/workflows/build-push.yml on every push to
-# main that touches services/api/ or services/dash-map/ — Portainer only pulls, it
-# doesn't build.
-#
-# DATABASE_URL uses the Supabase Session Pooler (IPv4-compatible), not the IPv6-only Direct
-# Connection host — so this stack stays on the default bridge network, unlike dashboard.yml/
-# silver.yml which need network_mode: host. See services/README.md.
-#
-# IMAGE_TAG selects the build to run and is what makes this one file serve two
-# environments (build-once, promote-artifact): the prod stack leaves it unset
-# (-> latest), the q stack gets it flipped to pr-<N> by the PR deploy workflow.
+# airline-gold-dash: read-only FastAPI and the Dash map, one stack because the map waits
+# for a healthy API. DATABASE_URL is the IPv4 session pooler, so the bridge network works.
+# Image built by .github/workflows/build-push.yml; environment set in Portainer
+# (deployment/README.md).
+# IMAGE_TAG is unset in production (latest); Q sets pr-<N>.
 services:
   api:
     image: ghcr.io/matthiassails/airline-gold-api:${IMAGE_TAG:-latest}
@@ -24,7 +10,7 @@ services:
     container_name: gold_api
     environment:
       - DATABASE_URL=${DATABASE_URL}
-      # Target table: unset in prod (-> map1); the Q stack sets q_map1.
+      # Unset in production (map1); Q sets q_map1.
       - MAP_TABLE=${MAP_TABLE:-map1}
     networks: [appnet]
     ports:

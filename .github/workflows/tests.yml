@@ -1,11 +1,5 @@
-# Unit tests for the pipeline code (pytest).
-#
-# A separate workflow on purpose: build-push.yml stays unchanged, and a failing test shows up
-# as a red check on the pull request — the merge gate in this repository (ADR 020) — without
-# blocking or rewiring the image builds.
-#
-# The tests live in services/etl/tests/; build-push.yml excludes that folder from its path
-# filter, and .dockerignore keeps it out of the image, so a test change rebuilds nothing.
+# ETL unit tests. A failing test is a red check on the pull request (ADR 020).
+# build-push.yml ignores services/etl/tests/, so a test change rebuilds no image.
 name: Tests
 
 on:

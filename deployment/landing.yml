@@ -1,5 +1,4 @@
-# Image is built and pushed to GHCR by ../.github/workflows/build-push.yml on every push to
-# main that touches services/landing/ — Portainer only pulls, it doesn't build.
+# airline-landing: the static start page. Image built by .github/workflows/build-push.yml.
 services:
   landing-page:
     image: ghcr.io/matthiassails/airline-landing:${IMAGE_TAG:-latest}

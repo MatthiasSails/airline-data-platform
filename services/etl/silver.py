@@ -17,11 +17,8 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-# Target Postgres table for the Silver refresh. Env-injected so the same image
-# serves prod (map1) and the Q stage environment (q_map1) — set MAP_TABLE per
-# Portainer stack. Restricted to a strict allowlist: the value is interpolated
-# as a SQL identifier (table names can't be psycopg2 %s params), so the allowlist
-# is what keeps it from ever becoming an injection vector.
+# Target table: map1 in production, q_map1 in Q. A table name cannot be a bind parameter,
+# so the allowlist is what keeps the interpolation below safe.
 MAP_TABLE = os.environ.get("MAP_TABLE", "map1")
 if MAP_TABLE not in {"map1", "q_map1"}:
     raise ValueError(f"MAP_TABLE must be 'map1' or 'q_map1', got {MAP_TABLE!r}")
@@ -36,14 +33,13 @@ def map_opensky_doc(doc):
 
 
 def map_adsb_doc(doc):
-    """adsb.lol snapshot → map1 rows. Fallback source for when OpenSky is unreachable
-    (e.g. the AWS VM's egress IP is blocked by OpenSky)."""
+    """adsb.lol snapshot → map1 rows."""
     now_ms = doc.get("now")
     rows = []
     for ac in doc.get("ac", []):
         lat, lon = ac.get("lat"), ac.get("lon")
         if lat is None or lon is None:
-            continue  # no position fix yet — nothing to map
+            continue  # no position yet
 
         alt_baro = ac.get("alt_baro")
         seen_pos = ac.get("seen_pos")
@@ -63,14 +59,7 @@ def map_adsb_doc(doc):
 
 
 def fetched_at(doc):
-    """Read a document's fetched_at as an aware datetime, accepting either type.
-
-    bronze.py used to store this as an ISO string and now stores a real BSON date (a TTL
-    index only expires real dates — see issue #28). Both forms therefore coexist until the
-    historical documents are migrated, and the two collections migrate at different times.
-    Comparing them raw would raise TypeError ("can't compare str to datetime") and take the
-    whole silver loop — and with it map1's freshness — down mid-migration.
-    """
+    """Return fetched_at as an aware datetime; older documents store it as an ISO string."""
     value = doc["fetched_at"]
     if isinstance(value, datetime):
         return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
@@ -83,8 +72,7 @@ try:
     opensky_doc = db["states_all"].find_one({}, sort=[("fetched_at", -1)])
     adsb_doc = db["adsb_raw"].find_one({}, sort=[("fetched_at", -1)])
 
-    # Freshest snapshot wins — on the VM, OpenSky calls fail silently (egress
-    # blocked) so its snapshot goes stale while adsb_raw keeps updating.
+    # The newer snapshot wins (ADR 014).
     use_adsb = adsb_doc is not None and (
         opensky_doc is None or fetched_at(adsb_doc) > fetched_at(opensky_doc)
     )
@@ -109,11 +97,11 @@ try:
         host=os.environ["SUPABASE_DB_URL"],
         port=5432,
         database="postgres",
-        user="postgres",  # Direct Connection (port 5432) — not the Supavisor pooler user format
+        user="postgres",  # direct connection; the pooler expects postgres.<project-ref>
         password=os.environ["SUPABASE_DB_PASSWORD"]
     )
     cur = conn.cursor()
-    # MAP_TABLE is allowlist-validated above, so this f-string interpolation is injection-safe.
+    # MAP_TABLE is allowlisted above.
     cur.execute(f"DELETE FROM {MAP_TABLE}")
     snapshot_fetched_at = fetched_at(adsb_doc if use_adsb else opensky_doc)
     execute_values(cur,

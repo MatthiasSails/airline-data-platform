@@ -1,20 +1,7 @@
 name: Reset Q environment
 
-# Q must never be pointed at a :latest that is older than the code it is meant to
-# run. On merge, the new :latest only exists once the main build finishes, so this
-# waits for "Build and push images" to complete on main (workflow_run) rather than
-# firing on the PR close event — otherwise the Q stacks would pull the PRE-merge
-# image for the couple of minutes the build takes.
-#
-# That gap is not theoretical: an ETL image built before MAP_TABLE existed ignores
-# the variable entirely and writes prod's map1 instead of q_map1, so a reset racing
-# the build would let Q's silver loop clobber the production table.
-#
-# A PR closed WITHOUT merging raises no main build, but is safe to reset straight
-# away: main never changed, so :latest is already the right image.
-#
-# Known limitation: Q is one shared stage environment. Any merge to main resets it
-# to :latest, including while another PR is being tested there.
+# Points the Q stacks back at :latest. After a merge it waits for the main build, so Q
+# never pulls the pre-merge :latest; a PR closed without merging resets at once.
 on:
   workflow_run:
     workflows: ["Build and push images"]
@@ -25,10 +12,7 @@ on:
 
 jobs:
   reset-q:
-    # workflow_run: only after a SUCCESSFUL main build (a failed build leaves the
-    # old :latest in place, so resetting to it would reintroduce the race above).
-    # pull_request: only for close-without-merge — a merge is handled by the
-    # workflow_run path, after its build.
+    # workflow_run: successful main builds only. pull_request: closed without merge only.
     if: >-
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
       (github.event_name == 'pull_request' && github.event.pull_request.merged == false)

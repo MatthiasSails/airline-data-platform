@@ -1,17 +1,6 @@
-# Cloudflare Tunnel connector inside the EKS hello-world cluster.
-#
-# The tunnel, its ingress rule and the DNS name are Terraform-managed in
-# infra/eks-hello-tunnel/. The connector token comes from there as a Secret,
-# created once and never committed:
-#
-#   terraform -chdir=infra/eks-hello-tunnel output -raw tunnel_token \
-#     | kubectl create secret generic cloudflared-token --from-file=token=/dev/stdin \
-#         --dry-run=client -o yaml | kubectl apply -f -
-#
-# Apply:  kubectl apply -f k8s/hello/cloudflared.yaml
-#
-# cloudflared only dials out to Cloudflare, so nothing in the cluster needs a public
-# port: the landing Service can stay ClusterIP.
+# Cloudflare Tunnel connector. The tunnel and its DNS records are Terraform in
+# infra/eks-hello-tunnel/; up.sh puts its token into the Secret cloudflared-token.
+# It dials out, so no Service in the cluster needs a public port.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -19,7 +8,7 @@ metadata:
   labels:
     app: cloudflared
 spec:
-  replicas: 2                  # two connectors: the tunnel survives losing a pod or a node
+  replicas: 2                  # the tunnel survives losing a pod or a node
   selector:
     matchLabels:
       app: cloudflared
@@ -43,7 +32,7 @@ spec:
                 secretKeyRef:
                   name: cloudflared-token
                   key: token
-          readinessProbe:      # /ready answers 200 once the connector is registered at Cloudflare
+          readinessProbe:      # /ready is 200 once registered at Cloudflare
             httpGet:
               path: /ready
               port: 2000
@@ -61,7 +50,7 @@ spec:
             limits:
               memory: 128Mi
 ---
-# Keep at least one connector during node drains, otherwise the tunnel (and the page) drops.
+# Keep one connector during node drains.
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:

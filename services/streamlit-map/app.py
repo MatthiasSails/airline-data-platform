@@ -8,9 +8,8 @@ import streamlit as st
 st.set_page_config(page_title="Airline Live Map", layout="wide")
 st.title("Live Flight Map")
 
-# Env-injected target table so the same image serves prod (map1) and the Q stage
-# environment (q_map1). Allowlist-restricted because it is interpolated as a SQL
-# identifier (table names can't be bind params).
+# Table to read: map1 in production, q_map1 in Q. Allowlisted because a table name cannot
+# be a bind parameter.
 MAP_TABLE = os.environ.get("MAP_TABLE", "map1")
 if MAP_TABLE not in {"map1", "q_map1"}:
     raise ValueError(f"MAP_TABLE must be 'map1' or 'q_map1', got {MAP_TABLE!r}")
@@ -30,7 +29,7 @@ def _conn():
 @st.cache_data(ttl=5)
 def load_snapshot() -> pd.DataFrame:
     conn = _conn()
-    # MAP_TABLE is allowlist-validated above, so this f-string interpolation is injection-safe.
+    # MAP_TABLE is allowlisted above.
     df = pd.read_sql(
         f"""
         SELECT DISTINCT ON (icao24, callsign)

@@ -1,5 +1,4 @@
-# Q (stage) VM — sibling of the manually-created prod VM (aws-airline-1).
-# Three resources: the instance, a static IP, and the firewall rules.
+# Q VM: instance, static IP and firewall rules.
 
 resource "aws_lightsail_instance" "q_vm" {
   name              = var.instance_name
@@ -16,9 +15,7 @@ resource "aws_lightsail_instance" "q_vm" {
   }
 }
 
-# Without a static IP, Lightsail assigns a new public IP on every stop/start —
-# the Portainer endpoint config and ~/.ssh/config would break each time.
-# Free of charge while attached to a running instance.
+# Keeps the IP across stop and start; free while attached to a running instance.
 resource "aws_lightsail_static_ip" "q_vm" {
   name = "${var.instance_name}-ip"
 }
@@ -28,11 +25,8 @@ resource "aws_lightsail_static_ip_attachment" "q_vm" {
   instance_name  = aws_lightsail_instance.q_vm.name
 }
 
-# Firewall (Lightsail's simplified security group). This resource REPLACES the
-# default open ports (22, 80) with exactly this list:
-#   - 22:  SSH, open (key-auth only, same posture as prod)
-#   - 9001: Portainer agent, reachable ONLY from the prod VM (least privilege)
-# No 80/443 on purpose — cloudflared connects outbound, no inbound web ports needed.
+# Replaces Lightsail's default ports: 22 for SSH and 9001 for the Portainer agent, the
+# latter from the production VM only. No web ports; cloudflared connects outbound.
 resource "aws_lightsail_instance_public_ports" "q_vm" {
   instance_name = aws_lightsail_instance.q_vm.name
 

@@ -1,13 +1,5 @@
-# EKS "hello world" cluster for the container-orchestrator MVP (bootcamp 2).
-#
-# Build:   k8s/hello/up.sh     (cluster + everything it needs, then the first deploy)
-# Delete:  k8s/hello/down.sh   (cluster, then a check that nothing billable is left)
-# The bare eksctl commands they wrap:
-#   AWS_PROFILE=eks eksctl create cluster -f k8s/hello/cluster.yaml
-#   AWS_PROFILE=eks eksctl delete cluster -f k8s/hello/cluster.yaml
-#
-# Short-lived by design: delete it at the end of the session, the control plane
-# and the nodes are billed per hour whether anything runs on them or not.
+# EKS cluster airline-hello, built on demand: k8s/hello/up.sh builds it, down.sh deletes it.
+# Billed per hour while it exists.
 apiVersion: eksctl.io/v1alpha5
 kind: ClusterConfig
 
@@ -15,12 +7,11 @@ metadata:
   name: airline-hello
   region: eu-central-1
   version: "1.37"            # Kubernetes version of the control plane
-  tags:                      # propagated to the AWS resources -> visible in Cost Explorer
+  tags:                      # copied to the AWS resources, for Cost Explorer
     purpose: eks-mvp
     project: airline-data-platform
 
-# eksctl announced that Auto Mode becomes its default. Pin the classic setup
-# (managed node group + managed networking add-ons) so this file keeps meaning the same.
+# Pinned to managed node groups; eksctl plans to default to Auto Mode.
 autoModeConfig:
   enabled: false
 
@@ -28,22 +19,19 @@ autoModeConfig:
 vpc:
   cidr: 192.168.0.0/16
   nat:
-    gateway: Disable         # nodes sit in public subnets and use the internet gateway,
-                             # so a NAT gateway would only add cost
+    gateway: Disable         # nodes in public subnets use the internet gateway
   clusterEndpoints:
-    publicAccess: true       # kubectl from the Mac reaches the API server over the internet;
-    privateAccess: false     # access is still gated by IAM
+    publicAccess: true       # API server reachable from the internet, gated by IAM
+    privateAccess: false
 
-# Pod Identity: lets a pod's ServiceAccount assume an IAM role. The agent runs as a
-# DaemonSet and hands out short-lived credentials; no AWS keys in the cluster.
-# Apply to an existing cluster: eksctl create addon -f k8s/hello/cluster.yaml
+# Pod Identity: a ServiceAccount assumes an IAM role; no AWS keys in the cluster.
+# On an existing cluster: eksctl create addon -f k8s/hello/cluster.yaml
 addons:
   - name: eks-pod-identity-agent
 
 iam:
-  # External Secrets Operator (k8s/external-secrets/) reads application secrets from
-  # SSM Parameter Store below /airline/ and writes them into Kubernetes Secrets.
-  # Apply to an existing cluster: eksctl create podidentityassociation -f k8s/hello/cluster.yaml
+  # External Secrets Operator reads SSM parameters below /airline/.
+  # On an existing cluster: eksctl create podidentityassociation -f k8s/hello/cluster.yaml
   podIdentityAssociations:
     - namespace: external-secrets
       serviceAccountName: external-secrets   # created by the Helm chart
@@ -59,17 +47,10 @@ iam:
               - ssm:GetParametersByPath
             Resource: "arn:aws:ssm:eu-central-1:*:parameter/airline/*"
 
-# Data plane: the worker nodes (EC2 instances in this account, managed by EKS).
 managedNodeGroups:
-  # t3.medium: the pod limit, not CPU or memory, decides the size. The VPC CNI caps a
-  # node at ENIs x (IPs per ENI - 1) + 2 pods: 11 on t3.small, 17 on t3.medium.
-  # With the Pod Identity agent, External Secrets Operator and the gold services a
-  # t3.small sits at ~10.5 of 11. Prefix delegation would lift the cap to 110, but the
-  # kubelet memory reserve (255 MiB + 11 MiB x maxPods + 100 MiB) would then leave
-  # only ~345 MiB for pods on a t3.small, so it only pays off on bigger nodes.
-  # The instance type of a managed node group is fixed, so changing it means a new
-  # group: `eksctl create nodegroup -f`, then
-  # `eksctl delete nodegroup -f --only-missing --approve` drains and removes the old one.
+  # The VPC CNI pod limit sets the size: 17 pods on a t3.medium, 11 on a t3.small. To
+  # change the type: eksctl create nodegroup -f, then
+  # eksctl delete nodegroup -f --only-missing --approve.
   - name: ng-medium
     instanceType: t3.medium  # x86: the GHCR images are built for amd64 only
     amiFamily: AmazonLinux2023
@@ -78,7 +59,7 @@ managedNodeGroups:
     maxSize: 2
     volumeSize: 20           # GB of EBS (gp3) per node
     volumeType: gp3
-    privateNetworking: false # public subnets, see vpc.nat above
+    privateNetworking: false # public subnets
     ssh:
       allow: false
     tags:

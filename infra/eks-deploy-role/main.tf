@@ -1,9 +1,5 @@
-# Lets GitHub Actions deploy to the EKS cluster without a stored access key.
-#
-# How it works: for every workflow run GitHub issues a short-lived, signed OIDC token.
-# AWS checks the signature against the OIDC provider registered below, checks the
-# token's claims against the role's trust policy, and hands out temporary credentials
-# for the role (sts:AssumeRoleWithWebIdentity). Nothing long-lived exists to leak.
+# GitHub Actions deploys to EKS without a stored key: STS exchanges the run's OIDC token
+# for temporary credentials of this role (sts:AssumeRoleWithWebIdentity).
 
 data "aws_caller_identity" "current" {}
 
@@ -12,21 +8,15 @@ locals {
   cluster_arn      = "arn:aws:eks:eu-central-1:${data.aws_caller_identity.current.account_id}:cluster/${var.cluster_name}"
 }
 
-# Registers GitHub as an identity provider for this AWS account. One per account and
-# URL — a second workflow or role later reuses this one.
-# No thumbprint_list: AWS validates GitHub's certificate against its own trusted CA
-# store for this provider, so a pinned thumbprint is no longer needed.
+# GitHub as identity provider, one per account. No thumbprint_list: AWS checks GitHub's
+# certificate against its own CA store.
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://${local.github_oidc_host}"
   client_id_list = ["sts.amazonaws.com"]
 }
 
-# Trust policy: WHO may assume the role. Two claims must match exactly:
-#   aud — the token was requested for AWS STS (set by aws-actions/configure-aws-credentials)
-#   sub — the run comes from this repository AND from the main branch.
-# A run from a pull request, another branch or a fork has a different sub and is refused.
-# Caveat: a job that sets `environment:` gets sub = repo:<repo>:environment:<name>
-# instead, and would be refused too — the workflow must not set one.
+# Who may assume the role: aud must be sts.amazonaws.com and sub this repository's main
+# branch. Pull requests, other branches, forks and jobs with an environment are refused.
 data "aws_iam_policy_document" "trust" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -62,9 +52,8 @@ resource "aws_iam_role" "deploy" {
   }
 }
 
-# Permission policy: WHAT the role may do in AWS. Only read the cluster's endpoint and
-# CA certificate, which `aws eks update-kubeconfig` needs. Everything inside the
-# cluster is granted separately by the EKS access entry, not by IAM.
+# What the role may do in AWS: describe the cluster for aws eks update-kubeconfig.
+# Rights inside the cluster come from the access entry in eks.tf.
 data "aws_iam_policy_document" "describe_cluster" {
   statement {
     actions   = ["eks:DescribeCluster"]

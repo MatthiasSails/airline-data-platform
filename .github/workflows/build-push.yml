@@ -1,18 +1,9 @@
 name: Build and push images
 
-# Two trigger types, one build-once pipeline (Continuous Delivery, Humble/Farley,
-# ch.5 "Only Build Your Binaries Once", p.113-114):
-#   - push to main   -> tags :latest + :sha-<shortsha>, all six services
-#   - pull_request    -> tags :pr-<number> + :sha-<shortsha>, all six services (build
-#                         validation), and deploy-q below points every Q stack at the
-#                         PR's images once all of them are built — Q runs the full
-#                         pipeline, so a PR whose ETL image fails to build must not
-#                         deploy its API half to Q and look green.
-# Same Dockerfile, same build step either way — only the tag (a pointer) differs;
-# the image content is identical to what a later merge would rebuild from the same commit.
-# landing-q is Q's own variant of the landing page (different branding, links point at
-# q-* hostnames) — a deliberately separate artifact, not the same image reused with
-# runtime templating, so it never builds/deploys for prod.
+# Builds every image once per commit; environments differ only by tag.
+#   push to main   -> :latest and :sha-<short>
+#   pull request   -> :pr-<number> and :sha-<short>; deploy-q then points the Q stacks at them
+# landing-q is a separate image because the landing page's links are baked into its HTML.
 on:
   push:
     branches: [main]
@@ -196,8 +187,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # On a PR, github.sha is the synthetic merge commit; the head sha is the one
-          # that can be found in the branch history.
+          # On a PR, github.sha is the synthetic merge commit; log the branch head instead.
           build-args: |
             GIT_SHA=${{ github.event.pull_request.head.sha || github.sha }}
 
@@ -229,16 +219,8 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-  # Only fires for PR builds. Q runs the full pipeline (bronze, silver, both
-  # dashboards, its own landing-q, ml), so this waits on every image Q actually
-  # runs — a PR whose ETL image failed to build must not deploy its API half to Q
-  # and look green. Depends on landing-q, not landing — prod's landing page and
-  # Q's are separate artifacts (see landing-q job comment above).
-  # Flips every Q stack (Portainer endpoint 4, ids from secrets) to the PR's image
-  # via git/redeploy, which updates env vars and re-runs `docker compose up -d` on
-  # the Q VM. Deploy logic itself lives in deployment/scripts/set-q-image-tag.sh,
-  # not inline here — it needs to be runnable (and debuggable) from a laptop too,
-  # not just inside a workflow log. See that script for the API details.
+  # PR builds only: once every image Q runs is built, point the Q stacks at the PR tag.
+  # The logic is in deployment/scripts/set-q-image-tag.sh so it also runs from a laptop.
   deploy-q:
     needs: [gold-api, gold-dashboard, etl, dashboard, landing-q, ml]
     if: github.event_name == 'pull_request'
