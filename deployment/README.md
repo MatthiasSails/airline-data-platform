@@ -18,7 +18,7 @@ built on the VM. Commands for inspecting and redeploying stacks: [scripts/README
 
 ## Rules
 
-- **Images come from GHCR.** [build-push.yml](../.github/workflows/build-push.yml) builds them;
+- **Images come from GHCR.** [ci.yml](../.github/workflows/ci.yml) builds them;
   the application stacks set `pull_policy: always` because `:latest` is a moving tag; the
   tunnel connectors run a pinned `cloudflared` version. `bronze.yml`
   and `silver.yml` run the same `airline-etl` image with different commands.
@@ -40,6 +40,6 @@ built on the VM. Commands for inspecting and redeploying stacks: [scripts/README
 Q was a second VM that every pull request deployed into. It was deleted on 2026-11-20. Its files
 are still in the repository: [landing-q.yml](landing-q.yml), [q-cloudflared.yml](q-cloudflared.yml),
 [services/landing-q/](../services/landing-q/), [scripts/set-q-image-tag.sh](scripts/set-q-image-tag.sh), the
-`deploy-q` job in `build-push.yml` and the workflow `q-reset.yml`. The other compose files serve both environments:
+`deploy-q` job in `ci.yml` and the workflow `q-reset.yml`. The other compose files serve both environments:
 `IMAGE_TAG` selects the image tag and `MAP_TABLE` selects `map1` or `q_map1`; production leaves
 both unset. [infra/q-vm/](../infra/q-vm/README.md) rebuilds the VM.

@@ -1,5 +1,5 @@
 # airline-dashboard: Streamlit map over map1, port 8501.
-# Image built by .github/workflows/build-push.yml; environment set in Portainer
+# Image built by .github/workflows/ci.yml; environment set in Portainer
 # (deployment/README.md).
 # Host networking is required: the Supabase direct connection is IPv6-only and Docker
 # bridges have no IPv6.

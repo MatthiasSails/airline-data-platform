@@ -4,7 +4,7 @@ name: Reset Q environment
 # never pulls the pre-merge :latest; a PR closed without merging resets at once.
 on:
   workflow_run:
-    workflows: ["Build and push images"]
+    workflows: ["CI"]
     types: [completed]
     branches: [main]
   pull_request:

@@ -1,5 +1,5 @@
 # airline-ml: flight-delay prediction API with the model baked into the image; no database.
-# Image built by .github/workflows/build-push.yml; environment set in Portainer
+# Image built by .github/workflows/ci.yml; environment set in Portainer
 # (deployment/README.md).
 # IMAGE_TAG is unset in production (latest); Q sets pr-<N>. ML_API_KEY guards /model/info
 # and /predict*; /health and the API docs stay open.

@@ -358,8 +358,8 @@ Portainer's 5-minute poll.
 graph TB
     DEV["Feature branch"] -->|pull request| PR["PR checks"]
     subgraph PRCHK["On the pull request"]
-        B1["build-push.yml<br/>7 images :pr-N, :sha-x"]
-        T1["tests.yml<br/>pytest"]
+        B1["ci.yml: 7 images<br/>:pr-N, :sha-x"]
+        T1["ci.yml: pytest"]
     end
     PR --> B1
     PR --> T1
@@ -367,7 +367,7 @@ graph TB
     T1 --> MERGE
     B1 --> MERGE["Squash merge<br/>to main"]
 
-    MERGE --> B2["build-push.yml<br/>images :latest, :sha-x"]
+    MERGE --> B2["ci.yml<br/>images :latest, :sha-x"]
     B2 --> GHCR["GHCR"]
     B2 -->|workflow_run: success| DEP["deploy-eks.yml"]
 
@@ -390,8 +390,8 @@ graph TB
     style VM fill:#0066CC,color:#fff
 ```
 
-- **Gate:** a red build or test check blocks the merge; there is no second reviewer
-  ([ADR 020](../adr/020-solo-maintainer-review-gate.md)). The pipeline has no lint step and the
+- **Gate:** the merge waits for `ci-ok`, which is green when every test and build job passed or
+  was skipped; there is no second reviewer ([ADR 020](../adr/020-solo-maintainer-review-gate.md)). The pipeline has no lint step and the
   unit tests cover the ETL only.
 - **No build race on EKS:** `deploy-eks.yml` starts from the finished main build, so the
   restarted pods pull the image that was just pushed. A manifest-only change triggers it directly
@@ -401,7 +401,7 @@ graph TB
   [`deployment/scripts/README.md`](../../deployment/scripts/README.md).
 - **Trust boundary:** the deploy role trusts OIDC tokens from runs on `main` only, so a pull
   request cannot deploy. The rollout keeps two pods ready (`maxSurge 1`, `maxUnavailable 0`).
-- **Q environment:** on a pull request, `build-push.yml` also points the Q stacks at the PR's
+- **Q environment:** on a pull request, `ci.yml` also points the Q stacks at the PR's
   images and `q-reset.yml` resets them after the merge. The Q VM is deleted, so both skip with a
   notice ([`deployment/README.md`](../../deployment/README.md#q-environment)).
 

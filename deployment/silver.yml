@@ -1,5 +1,5 @@
 # airline-etl-silver: rewrites map1 from the latest Bronze snapshot about every 20 s.
-# Image built by .github/workflows/build-push.yml; environment set in Portainer
+# Image built by .github/workflows/ci.yml; environment set in Portainer
 # (deployment/README.md).
 services:
   silver:
