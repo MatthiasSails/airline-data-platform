@@ -1,17 +1,15 @@
-# Airline VM — Team Access
+# VM access
 
-The project's deployed instance: AWS Lightsail, `eu-central-1` (Frankfurt), Ubuntu (user `ubuntu`).
-The real host, DNS name, and AWS account ID are **not** in this repo — they live in Proton Pass
-(vault "Airlines"). Ask the project owner for access.
+The production VM: AWS Lightsail, `eu-central-1`, Ubuntu, user `ubuntu`. Host name and account
+are in Proton Pass (vault "Airlines"); ask the project owner.
 
 ---
 
 ## SSH
 
-The team uses a shared key `airline_team` (Ed25519, OpenSSH format — not a `.pem`), authorized
-alongside the owner key and revocable independently (remove its line from the VM's
-`authorized_keys`). Request the private key file from the project owner **as a file** — copy-paste
-corrupts Ed25519 keys.
+The team uses the shared key `airline_team` (Ed25519, OpenSSH format, not `.pem`). It can be
+revoked on its own by removing its line from `authorized_keys`. Ask for the private key as a
+file; copy and paste corrupts it.
 
 ```bash
 chmod 400 ~/.ssh/airline_team          # macOS / Linux
@@ -24,14 +22,5 @@ ssh -i ~/.ssh/airline_team ubuntu@<VM_HOST>   # <VM_HOST> from Proton Pass
 
 ## What runs there
 
-Docker containers via Portainer GitOps (`deployment/`): the Streamlit dashboard, the landing page,
-and the ETL pipeline — all exposed through a Cloudflare Tunnel (service URLs in Proton Pass).
-
----
-
-## Notes
-
-- The VM's IP must be whitelisted in MongoDB Atlas (Network Access). Symptom when missing:
-  `ServerSelectionTimeoutError: SSL handshake failed`.
-- The study AWS account **expires 2026-11-28** — migrate to a paid account before then and update
-  DNS + the Atlas whitelist.
+The Portainer stacks listed in [deployment/README.md](../deployment/README.md): ETL, dashboards,
+API, ML service and landing page, exposed through a Cloudflare Tunnel.
