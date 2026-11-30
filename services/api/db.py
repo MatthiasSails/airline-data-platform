@@ -4,16 +4,14 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 
-# Target table for read queries — env-injected so the same image serves prod
-# (map1) and the Q stage environment (q_map1). Allowlist-restricted because the
-# value is interpolated as a SQL identifier (table names can't be bind params).
+# Table to read: map1 in production, q_map1 in Q. Allowlisted because a table name cannot
+# be a bind parameter.
 MAP_TABLE = os.environ.get("MAP_TABLE", "map1")
 if MAP_TABLE not in {"map1", "q_map1"}:
     raise ValueError(f"MAP_TABLE must be 'map1' or 'q_map1', got {MAP_TABLE!r}")
 
-# Force the asyncpg driver regardless of how the connection string was pasted in —
-# plain "postgresql://" (the form Supabase's dashboard copies) makes SQLAlchemy
-# default to psycopg2, which this async-only service doesn't install.
+# Supabase hands out postgresql://, which makes SQLAlchemy pick psycopg2; this service
+# only has asyncpg.
 if DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
 elif DATABASE_URL.startswith("postgres://"):

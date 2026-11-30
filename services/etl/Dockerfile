@@ -5,9 +5,7 @@ RUN pip install -r requirements.txt
 COPY . .
 RUN chmod +x run_bronze.sh run_silver.sh
 
-# The commit this image was built from, logged once when each loop starts. A green
-# "redeployed" in Portainer has more than once left a container on old code; the log
-# line shows what is actually running without a trip to GHCR. Kept last so a new
-# commit does not invalidate the pip layer above.
+# The source commit, logged when each loop starts. Last, so a new commit keeps the pip
+# layer cached.
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA

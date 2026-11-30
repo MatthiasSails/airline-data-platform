@@ -6,7 +6,7 @@ from models import Aircraft
 
 router = APIRouter()
 
-# MAP_TABLE is allowlist-validated in db.py, so this f-string interpolation is injection-safe.
+# MAP_TABLE is allowlisted in db.py.
 CURRENT_AIRCRAFT_QUERY = text(
     f"""
     SELECT icao24, callsign, longitude, latitude, on_ground, true_track, vertical_rate, updated_at
