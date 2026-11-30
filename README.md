@@ -1,17 +1,29 @@
 # Airline Data Engineering Platform
 
-A cloud data platform for live flight data. It ingests ADS-B positions from public APIs, keeps
-them raw in MongoDB Atlas, flattens them into a Postgres table and serves them through a
-FastAPI backend and two web dashboards.
+Which aircraft are over southern Germany right now? This platform answers it live from public
+ADS-B feeds: it collects positions every three minutes, keeps them raw, flattens them into
+Postgres and serves them as a map. It was built across two DataScientest bootcamps.
 
-The project spans two DataScientest bootcamps:
+**Live:** [airline.matthiaskoehler.com](https://airline.matthiaskoehler.com) (start page) ·
+[airlive.matthiaskoehler.com](https://airlive.matthiaskoehler.com) (Dash map) ·
+[airline-dashboard.matthiaskoehler.com](https://airline-dashboard.matthiaskoehler.com) (Streamlit map)
+
+- **Medallion pipeline:** MongoDB Atlas keeps the raw responses, Supabase Postgres the flat table,
+  FastAPI and two maps serve it.
+- **No open inbound port:** all traffic arrives through a Cloudflare Tunnel
+  ([ADR 019](docs/adr/019-cloudflare-tunnel-ingress.md)).
+- **No stored cloud key:** GitHub Actions deploys to EKS with short-lived credentials via OIDC.
+- **Kubernetes on demand:** the serving layer runs on Amazon EKS, built from code in about
+  17 minutes and deleted when it is not needed ([ADR 021](docs/adr/021-container-platform-and-database.md)).
+- **Decisions on record:** 18 Architecture Decision Records explain why the design is what it is
+  ([docs/adr/](docs/adr/README.md)).
+
+![Live map](docs/images/dashboard-screenshot.jpg)
 
 | Bootcamp | What it added |
 |---|---|
-| **Data Engineer** (2026, team) | The pipeline itself: Bronze → Silver → Gold, Docker containers on one AWS Lightsail VM, Portainer GitOps, GitHub Actions image builds |
-| **Cloud Engineering** (2026, individual) | The serving layer on **Amazon EKS**: Kubernetes manifests, infrastructure as code, deploy from GitHub Actions via OIDC, External Secrets, Prometheus + Grafana. Requirements and their status: [docs/requirements/cloud-engineering.md](docs/requirements/cloud-engineering.md) |
-
-![ADS-B Dashboard Screenshot](docs/images/dashboard-screenshot.jpg)
+| Data Engineer (2026, team) | The pipeline: Bronze, Silver, Gold as Docker containers on one AWS Lightsail VM, Portainer GitOps, image builds in GitHub Actions. [Defense slides](docs/report/README.md) |
+| Cloud Engineering (2026, individual) | The serving layer on Amazon EKS: Kubernetes manifests, infrastructure as code, deployment via OIDC, External Secrets, Prometheus and Grafana. [Requirements and status](docs/requirements/cloud-engineering.md) |
 
 **Contents:** [Overview](#overview) · [Tech stack](#tech-stack) · [Setup](#setup) ·
 [Deploy: environments](#deploy-environments) · [CI/CD](#cicd) · [Monitoring](#monitoring) ·
@@ -238,24 +250,20 @@ The diagram is in [docs/architecture/README.md](docs/architecture/README.md#cicd
 
 ## Disaster recovery
 
-| Failure | Recovery | Evidence |
-|---|---|---|
-| Container crashes or hangs | The liveness probe fails and the kubelet restarts the container; the Deployment replaces a deleted pod | Kubernetes default behaviour, probes in `k8s/hello/*.yaml` |
-| Node lost or replaced | Each Deployment runs 2 replicas on two nodes in different availability zones (the scheduler's default spreading, not a hard rule); a PodDisruptionBudget (`minAvailable: 1`) lets a drain take only one pod at a time | Two node-group replacements answered every probe (845/845 and 723/723 requests at 2 s intervals) |
-| Cluster lost | `k8s/hello/up.sh` rebuilds it from code; everything outside the cluster (SSM, IAM role, tunnel, DNS) survives | Full rebuild measured 2026-11-29: about 17 minutes, both public hostnames back |
-| Bad release | Permanent fix: revert the PR on `main`; the pipeline builds and deploys the previous code as the new `:latest`. Fast path: point a Deployment at an earlier immutable tag, `kubectl set image deployment/api api=ghcr.io/matthiassails/airline-gold-api:sha-<short>` (the next deploy resets it to `:latest`). On the VM: `portainerctl.py redeploy <stack> --set IMAGE_TAG=sha-<short> --apply` | Procedure only, not yet exercised. `kubectl rollout undo` does not help here: the previous pod spec also says `:latest` |
-| VM lost | Rebuild a VM, start Portainer, recreate the stacks from `deployment/*.yml` with their environment variables | Manual; the env values are the part that is not in git |
-| Data loss | See below | — |
+| Failure | Recovery |
+|---|---|
+| Container crashes or hangs | The liveness probe fails and the kubelet restarts the container; the Deployment replaces a deleted pod |
+| Node lost or replaced | Two replicas per Deployment, spread over two availability zones by the scheduler; a PodDisruptionBudget (`minAvailable: 1`) lets a drain take one pod at a time |
+| Cluster lost | `k8s/hello/up.sh` rebuilds it from code; SSM parameter, IAM role, tunnel and DNS live outside the cluster |
+| Bad release | Revert the PR on `main`; the pipeline builds and deploys the previous code as `:latest`. Faster: `kubectl set image deployment/api api=ghcr.io/matthiassails/airline-gold-api:sha-<short>` (the next deploy resets it), on the VM `portainerctl.py redeploy <stack> --set IMAGE_TAG=sha-<short> --apply`. `kubectl rollout undo` does not help, because the previous pod spec also names `:latest` |
+| VM lost | Build a VM, start Portainer, recreate the stacks from `deployment/*.yml` with their environment variables, which are not in git |
+| Data lost | Recreate the schema from [etl/sql/map1.sql](etl/sql/map1.sql) and let the pipeline run |
 
-**Backup strategy for the data stores.** Neither store holds data that cannot be regenerated:
-Bronze is a 6-hour buffer of public API responses, and `map1` is rebuilt from Bronze about every
-20 seconds. The schema is in git ([etl/sql/map1.sql](etl/sql/map1.sql)). After a total loss,
-recreating the schema and letting the pipeline run restores the live state within a few minutes; the
-history that is lost was never kept. The free tiers do not back up on their own: MongoDB Atlas
-M0 has no automated backups (free-cluster snapshots are a private preview), and Supabase includes
-daily backups only from the Pro plan up. If history becomes worth keeping, that changes, and a
-scheduled `mongodump` / `pg_dump` (or a paid tier) is needed. The EKS cluster has no persistent
-volumes: Prometheus keeps its 12 h in an `emptyDir`, and Grafana's dashboard is loaded from git.
+**Backups:** none, by design. Bronze is a 6-hour buffer of public API responses and `map1` is
+rebuilt from it about every 20 seconds, so the live state returns within minutes; no history is
+kept. The free tiers of MongoDB Atlas and Supabase take no backups. The EKS cluster has no
+persistent volumes. Test results per requirement:
+[docs/requirements/cloud-engineering.md](docs/requirements/cloud-engineering.md).
 
 ---
 
