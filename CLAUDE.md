@@ -69,13 +69,19 @@ See [ADR 012](docs/adr/012-github-flow-branch-merge.md) for branching and merge 
   and no longer applies. Requirement status: [docs/requirements/cloud-engineering.md](docs/requirements/cloud-engineering.md).
 - New diagrams in Markdown + Mermaid.
 
-**`docs/architecture/` describes current state only:**
-- No "Phase N 🚧" / planned-vs-✅ framing mixed into the prose — describe what runs *today*. Future
-  work (unbuilt models, scheduler, CI/CD, …) belongs as draft issues in the
-  [GitHub Project](https://github.com/users/MatthiasSails/projects/1), not duplicated here where it
-  goes stale.
-- No incident narratives ("X crashed for 3 days, fixed in #N") — that's implementation history, not
-  architecture. It belongs in the PR description and `CLAUDE.local.md`, not in `docs/architecture/`.
+**Documentation style, for every Markdown file in this repository:**
+- Describe what exists today and how to use it: facts, commands, rules. Future work goes into
+  draft issues in the [GitHub Project](https://github.com/users/MatthiasSails/projects/1).
+- No incident or discovery narratives ("on 2026-11-19 X failed", "earlier versions said"). They
+  belong in the PR description; private detail goes into `CLAUDE.local.md`.
+- Reasoning and rejected alternatives belong in an ADR. Other documents state the rule and link
+  the ADR.
+- No emoji, warning signs or status symbols. Write a status as a word: met, partly met, rejected.
+- Short sentences. Bold at most once per paragraph or list item; use dashes and italics rarely.
+- A runbook opens with a question → command table, followed only by the rules the commands do
+  not make obvious.
+
+**Diagrams in `docs/architecture/`:**
 - A Mermaid diagram with many crossing edges (mixing e.g. data-store connections *and* network
   exposure in one graph) is a sign to split it into two single-purpose diagrams, not to keep
   untangling the layout.

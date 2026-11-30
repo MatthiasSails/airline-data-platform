@@ -4,9 +4,9 @@ Reference docs for the data sources used by the airline data platform. All raw r
 
 | File | Source | Status |
 |---|---|---|
-| [`airline_api_market_overview.md`](airline_api_market_overview.md) | Cross-source comparison, integration status, rejected APIs | ✅ Current |
-| [`opensky_api_doc.md`](opensky_api_doc.md) | OpenSky Network — endpoints, auth, known gotchas | ✅ Current |
-| [`adsb_lol_api_doc.md`](adsb_lol_api_doc.md) | adsb.lol — endpoints, schema, ETL notes | ✅ Current |
+| [`airline_api_market_overview.md`](airline_api_market_overview.md) | Cross-source comparison, integration status, rejected APIs | Current |
+| [`opensky_api_doc.md`](opensky_api_doc.md) | OpenSky Network — endpoints, auth, known gotchas | Current |
+| [`adsb_lol_api_doc.md`](adsb_lol_api_doc.md) | adsb.lol — endpoints, schema, ETL notes | Current |
 
 ## Not documented here
 

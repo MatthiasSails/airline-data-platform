@@ -31,7 +31,7 @@ MONGO_URI_RW=mongodb+srv://airline-collector-rw:<PASSWORD>@<cluster>.mongodb.net
 - **The `etl/` pipeline** (`bronze.py` / `silver.py`) connects directly via `pymongo.MongoClient`
   and reads **`MONGO_URL`** (not `MONGO_URI`).
 
-> ⚠️ **Naming drift to reconcile:** the live pipeline uses Mongo db `airlines`, collections
+> **Naming drift to reconcile:** the live pipeline uses Mongo db `airlines`, collections
 > `states_all` (OpenSky) and `adsb_raw` (adsb.lol); older docs reference `airline_landing` with
 > `opensky_raw` / `adsb_raw`. Until the convention is settled, treat the console's "Browse
 > Collections" as the source of truth.

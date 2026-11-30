@@ -56,7 +56,7 @@ and `x-envoy-ratelimited: true`.
 - The window is rolling, not a midnight reset: once exhausted, individual slots free up
   again gradually, which looks like an intermittently working API rather than a hard stop.
 
-⚠️ **Earlier versions of this document stated "no published hard limit" and recommended
+**Earlier versions of this document stated "no published hard limit" and recommended
 30–60 second intervals.** That was taken from the project README's older wording and is
 wrong: measured 2026-11-19 against the live API, the limit is published per-response as
 shown above. The 50s loop built on that advice asked for ~2100 requests/day, exhausted the

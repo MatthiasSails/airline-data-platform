@@ -68,7 +68,7 @@ serving layer has none of these constraints, so it moved first and alone.
 
 Moving Postgres off Supabase would remove the IPv6 constraint. The migration would be cheap: `map1`
 is a full-refresh snapshot table, so only the schema (`etl/sql/map1.sql`) and the connection values
-change. Options considered (⚠️ prices from memory, not checked against the pricing pages):
+change. Options considered (prices from memory, not checked against the pricing pages):
 
 | Option | Cost | For | Against |
 |---|---|---|---|
