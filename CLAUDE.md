@@ -59,6 +59,10 @@ For every Markdown file in this repository:
 - Diagrams: split a Mermaid graph with many crossing edges into single-purpose diagrams. Lead node
   labels with the technology or role ("Streamlit Dashboard"), the container or folder name second.
 
+The same applies to code comments and docstrings: say why the code is the way it is, in one or
+two lines, and link the ADR or issue for the background. No history of how it was found, no
+measurement logs, no restating what the code already says.
+
 ## Orientation
 
 Live flight data from OpenSky and adsb.lol lands raw in MongoDB Atlas (Bronze), is flattened into
