@@ -250,7 +250,7 @@ The diagram is in [docs/architecture/README.md](docs/architecture/README.md#cicd
 **Backup strategy for the data stores.** Neither store holds data that cannot be regenerated:
 Bronze is a 6-hour buffer of public API responses, and `map1` is rebuilt from Bronze about every
 20 seconds. The schema is in git ([etl/sql/map1.sql](etl/sql/map1.sql)). After a total loss,
-recreating the schema and letting the pipeline run restores the live state within a minute; the
+recreating the schema and letting the pipeline run restores the live state within a few minutes; the
 history that is lost was never kept. The free tiers do not back up on their own: MongoDB Atlas
 M0 has no automated backups (free-cluster snapshots are a private preview), and Supabase includes
 daily backups only from the Pro plan up. If history becomes worth keeping, that changes, and a
