@@ -8,8 +8,9 @@ live in `CLAUDE.local.md`, which is gitignored.
 Branching: [ADR 012](docs/adr/012-github-flow-branch-merge.md). Review gate:
 [ADR 020](docs/adr/020-solo-maintainer-review-gate.md).
 
-- **Every change goes through a pull request**; never push to `main`. Branches are `feature/`,
-  `fix/` or `chore/`. `main` is always deployable.
+- **Every change goes through a pull request.** The ruleset "protect main" enforces it for
+  everyone, admins and agents included: no direct push, no force push, squash merge only, and the
+  check `ci-ok` must pass. Branches are `feature/`, `fix/` or `chore/`. `main` is always deployable.
 - **CI is the gate.** Branch protection requires the check `ci-ok` from `ci.yml`, which is green
   only when every test and build job passed or was skipped. Never merge before it is green.
 - **Read the full diff before merging.** CI builds images and runs the ETL unit tests; it does
