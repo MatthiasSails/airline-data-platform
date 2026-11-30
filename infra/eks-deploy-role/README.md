@@ -1,4 +1,4 @@
-# eks-deploy-role — GitHub Actions → EKS without an access key
+# eks-deploy-role: GitHub Actions to EKS without an access key
 
 IAM side of [`.github/workflows/deploy-eks.yml`](../../.github/workflows/deploy-eks.yml): the
 GitHub OIDC provider, the role `github-actions-eks-deploy` and its EKS access entry on the
@@ -19,11 +19,11 @@ cluster defined in [`k8s/hello/`](../../k8s/hello/).
 
 | Layer | Resource | Grants |
 |---|---|---|
-| Who may assume the role | trust policy | OIDC tokens with `aud = sts.amazonaws.com` and `sub = repo:MatthiasSails/airline-data-platform:ref:refs/heads/main` — runs from `main` only, not from PRs, other branches or forks |
+| Who may assume the role | trust policy | OIDC tokens with `aud = sts.amazonaws.com` and `sub = repo:MatthiasSails/airline-data-platform:ref:refs/heads/main`: runs from `main` only, not from PRs, other branches or forks |
 | What the role may do in AWS | inline policy | `eks:DescribeCluster` on `airline-hello`, enough for `aws eks update-kubeconfig` |
 | What the role may do in Kubernetes | access entry + `AmazonEKSEditPolicy` | workloads in namespace `default` only; no RBAC, no namespaces, no CRDs |
 
-## Notes
+## Rules
 
 - **The account id is in no tracked file.** Terraform reads it from `aws_caller_identity`; the role
   ARN, which contains it, lives in the GitHub secret `AWS_DEPLOY_ROLE_ARN` and in the local state.
@@ -32,8 +32,7 @@ cluster defined in [`k8s/hello/`](../../k8s/hello/).
   and its policy association.
 - **No `environment:` in the workflow job.** It would change the token's `sub` claim to
   `repo:…:environment:<name>`, which the trust policy refuses.
-- **CRDs are out of reach by design.** `AmazonEKSEditPolicy` lists the built-in API groups only, so
-  the ExternalSecret lives in `k8s/hello/gold-secret.yaml` and is applied at build time with admin
+- **CRDs are out of reach.** `AmazonEKSEditPolicy` lists the built-in API groups only, so the
+  ExternalSecret lives in `k8s/hello/gold-secret.yaml` and is applied at build time with admin
   rights.
-- **Not covered:** the trust policy can only be exercised from a GitHub run on `main`; a local
-  profile cannot assume the role, so the first real test is the first workflow run after merge.
+- **The role cannot be tested locally.** Only a GitHub run on `main` can assume it.
