@@ -35,8 +35,8 @@ winner was quick-tuned and evaluated once on a held-out test split
 </p>
 
 `Airline` and `Time` (scheduled departure) are the strongest predictors;
-`Flight` (the flight number) was tested and dropped as a feature — its
-permutation importance measured exactly 0.0 (see `models/metadata.json`).
+`Flight` (the flight number) was tested and dropped as a feature; its
+permutation importance was 0.0 (see `models/metadata.json`).
 Full metrics live in [reports/metrics.json](reports/metrics.json).
 
 An ROC-AUC around 0.72 is in line with published results on this dataset:
@@ -69,10 +69,9 @@ docker-compose.yml           # single-service compose file for local/VM deployme
 Download `airlines_delay.csv` from the
 [Kaggle Airlines Delay dataset](https://www.kaggle.com/datasets/ulrikthygepedersen/airlines-delay/data)
 and place it at the project root (same level as this README). The raw CSV
-isn't committed to this repo (third-party data, ~18 MB) — everything else
-(the trained model, metrics, plots) is, so the API works out of the box
-without needing the raw data at all. You only need the CSV to retrain or to
-run the notebook's data-loading/EDA cells.
+is not committed (third-party data, about 18 MB). The trained model, metrics
+and plots are, so the API runs without the CSV; it is needed only to retrain
+or to run the notebook's data-loading and EDA cells.
 
 ## Setup
 
@@ -104,10 +103,10 @@ picks the best on validation ROC-AUC, runs a quick `RandomizedSearchCV` on a
 100K-row subsample to tune it, refits on train+val, and evaluates once on
 the held-out test set. Outputs:
 
-- `models/model.joblib` — the final fitted scikit-learn `Pipeline` (feature
+- `models/model.joblib`: the final fitted scikit-learn `Pipeline` (feature
   engineering + preprocessing + classifier bundled together)
-- `models/metadata.json` — metrics, feature schema, class label meaning, versions
-- `reports/metrics.json`, `reports/figures/*.png` — confusion matrix, ROC curve,
+- `models/metadata.json`: metrics, feature schema, class label meaning, versions
+- `reports/metrics.json`, `reports/figures/*.png`: confusion matrix, ROC curve,
   permutation feature importance
 
 To regenerate metrics/plots for an already-trained model without retraining:
@@ -119,11 +118,10 @@ python -m src.airline_delay.evaluate
 ## Interactive Walkthrough Notebook
 
 [notebooks/airline_delay_walkthrough.ipynb](notebooks/airline_delay_walkthrough.ipynb)
-runs through the whole system step by step — EDA, feature engineering, model
-comparison, tuning, test-set evaluation with inline plots, loading the saved
-model, and calling the API — reusing the same `src/airline_delay`/`api` code
-as the CLI and service, so it's guaranteed to match what actually runs in
-production. Requires `airlines_delay.csv` (see "Get the Data").
+runs through the whole system step by step: EDA, feature engineering, model
+comparison, tuning, test-set evaluation, loading the saved model and calling
+the API. It imports the same `src/airline_delay` and `api` code as the CLI and
+the service. Requires `airlines_delay.csv` (see "Get the Data").
 
 ```bash
 pip install -r requirements-dev.txt
@@ -131,17 +129,15 @@ python -m ipykernel install --user --name=airline-delay-venv --display-name "Pyt
 jupyter notebook notebooks/airline_delay_walkthrough.ipynb
 ```
 
-Select the **"Python (airline-delay venv)"** kernel when prompted (or point
-any existing Jupyter/VS Code install at that kernel — the `ipykernel install`
-step above registers it globally, so a separate Jupyter install can find it
-too). The model-comparison and hyperparameter-search cells retrain on the
+Select the kernel "Python (airline-delay venv)"; the `ipykernel install` step
+registers it for any Jupyter or VS Code installation. The model-comparison and hyperparameter-search cells retrain on the
 full dataset and take roughly 10-15 minutes combined; every other cell runs
 in seconds.
 
 ## Run the API
 
 The API ships with a pre-trained model (`models/model.joblib`), so it runs
-immediately — no need to download the dataset or retrain first.
+immediately, without the dataset.
 
 ```bash
 uvicorn api.main:app --reload
@@ -151,10 +147,10 @@ Docs at `http://127.0.0.1:8000/docs`.
 
 ### Endpoints
 
-- `GET /health` — liveness + whether the model is loaded
-- `GET /model/info` — model version, test metrics, feature schema
-- `POST /predict` — single-flight prediction
-- `POST /predict/batch` — batch prediction (`{"records": [...]}`)
+- `GET /health`: liveness and whether the model is loaded
+- `GET /model/info`: model version, test metrics, feature schema
+- `POST /predict`: single-flight prediction
+- `POST /predict/batch`: batch prediction (`{"records": [...]}`)
 
 ### Example
 
@@ -170,10 +166,6 @@ Response:
 {"predicted_class": 1, "predicted_label": "Delayed", "probability_delayed": 0.514}
 ```
 
-Note that `Flight` (the flight number) is **not** part of the request
-schema — it was excluded as a model feature (see "Results" above), so the
-API doesn't ask for it.
-
 ## Run with Docker
 
 ```bash
@@ -187,8 +179,8 @@ Or with Docker Compose:
 docker compose up -d --build
 ```
 
-Both use the committed `models/model.joblib` — no retraining or dataset
-download needed to build the image. Docs at `http://localhost:8000/docs`
+Both use the committed `models/model.joblib`; building the image needs no
+dataset. Docs at `http://localhost:8000/docs`
 either way. The container runs as a non-root user and exposes a `/health`
 check (`HEALTHCHECK` in the [Dockerfile](Dockerfile), wired into
 `docker-compose.yml`); set `WEB_CONCURRENCY` (default 1, compose sets 2) to
@@ -203,8 +195,7 @@ pytest
 ## Notes
 
 - `Class`: 0 = on-time, 1 = delayed. Roughly balanced (~55%/45%) in the raw data.
-- `Flight` is present in the raw dataset but deliberately excluded as a model
-  feature (near-zero predictive signal — it's just an identifier). The
+- `Flight` is in the raw dataset but not a model feature (see Results). The
   single source of truth for which raw columns the model consumes is
   `config.RAW_FEATURE_COLUMNS` in [src/airline_delay/config.py](src/airline_delay/config.py);
   `train.py` asserts its metadata schema stays in sync with it on every run.
