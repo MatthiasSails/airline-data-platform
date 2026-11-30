@@ -16,7 +16,7 @@ The project spans two DataScientest bootcamps:
 **Contents:** [Overview](#overview) · [Tech stack](#tech-stack) · [Setup](#setup) ·
 [Deploy: environments](#deploy-environments) · [CI/CD](#cicd) · [Monitoring](#monitoring) ·
 [Security](#security) · [Disaster recovery](#disaster-recovery) · [Documentation](#documentation) ·
-[Team](#team)
+[Team](#team) · [License](#license)
 
 ---
 
@@ -290,3 +290,10 @@ This project is developed with [Claude](https://www.anthropic.com/claude) (Anthr
 assistant, used for architecture discussions, code generation, refactoring and documentation.
 All design decisions, reviews and final commits are made by the human authors. See the root
 [CLAUDE.md](CLAUDE.md) for project-specific context and conventions.
+
+---
+
+## License
+
+Code and documentation in this repository are released under the [MIT License](LICENSE). Names
+and logos of third-party services belong to their owners.
