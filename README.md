@@ -203,7 +203,6 @@ deployed into, was deleted on 2026-11-20 to save cost; `infra/q-vm/` rebuilds it
 |---|---|---|
 | [`ci.yml`](.github/workflows/ci.yml) | every pull request; push to `main` touching `services/` | runs pytest, builds seven images and pushes them to GHCR with `:sha-<short>` plus `:pr-<N>` or `:latest`; on a PR also points the Q stacks at the PR images. Jobs whose files are unchanged are skipped. `ci-ok` sums up the result |
 | [`deploy-eks.yml`](.github/workflows/deploy-eks.yml) | build of `main` succeeded, a manifest changed, or manual | assumes the AWS deploy role via OIDC, `kubectl apply`, `rollout restart`, `rollout status` |
-| [`q-reset.yml`](.github/workflows/q-reset.yml) | main build finished, or a PR closed unmerged | points the Q stacks back at `:latest` |
 
 - **Build once, promote by tag.** An image is built once per commit; environments differ only by
   which tag they pull.

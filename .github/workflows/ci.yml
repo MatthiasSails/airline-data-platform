@@ -1,11 +1,10 @@
 name: CI
 
-# One workflow per commit: ETL unit tests, the seven image builds, the Q deploy, and ci-ok,
-# the single check that branch protection requires.
+# One workflow per commit: ETL unit tests, the seven image builds, and ci-ok, the single
+# check that branch protection requires.
 #   pull request -> runs always; jobs skip when their files are unchanged. Images get
-#                   :pr-<number> and :sha-<short>; deploy-q points the Q stacks at them.
+#                   :pr-<number> and :sha-<short>.
 #   push to main -> every job; images get :latest and :sha-<short>.
-# Builds share one switch: deploy-q needs a pr-<N> tag on every image Q runs.
 on:
   push:
     branches: [main]
@@ -284,24 +283,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-  # PR builds only: once every image Q runs is built, point the Q stacks at the PR tag.
-  # The logic is in deployment/scripts/set-q-image-tag.sh so it also runs from a laptop.
-  deploy-q:
-    needs: [gold-api, gold-dashboard, etl, dashboard, landing-q, ml]
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Point Q stacks at pr-${{ github.event.pull_request.number }}
-        env:
-          PORTAINER_URL: ${{ secrets.PORTAINER_URL }}
-          PORTAINER_API_KEY: ${{ secrets.PORTAINER_API_KEY }}
-          PORTAINER_Q_ENDPOINT_ID: ${{ secrets.PORTAINER_Q_ENDPOINT_ID }}
-          PORTAINER_Q_STACK_IDS: ${{ secrets.PORTAINER_Q_STACK_IDS }}
-        run: ./deployment/scripts/set-q-image-tag.sh "pr-${{ github.event.pull_request.number }}"
-
   # The check branch protection requires: green when every job passed or was skipped.
-  # deploy-q is left out; a staging deploy does not decide whether code may merge.
   ci-ok:
     if: always()
     needs: [changes, pytest, dashboard, landing, landing-q, gold-api, gold-dashboard, etl, ml]

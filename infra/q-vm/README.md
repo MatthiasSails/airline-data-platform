@@ -2,8 +2,8 @@
 
 Terraform for the Q VM (`aws-airline-q-1`), the pre-merge test environment. **Destroyed on
 2026-11-20.** `terraform apply` builds a new VM with a new IP; the Portainer agent, the Portainer
-endpoint and the auto-update of the Q stacks then have to be set up again by hand. While Q is
-gone, `deploy-q` and `q-reset` skip with a notice.
+endpoint and the auto-update of the Q stacks then have to be set up again by hand. CI no longer
+deploys to Q.
 
 | File | Purpose |
 |---|---|
