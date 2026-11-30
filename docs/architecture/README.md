@@ -1,39 +1,31 @@
 # Architecture
 
-The platform follows a **medallion** structure: Bronze (raw landing zone, MongoDB Atlas) → Silver
-(Supabase Postgres, flat `map1` table) → Gold (consumption layer: two independent dashboards). This
-page describes the system **as it currently runs**; future work is tracked as draft issues in the
-[GitHub Project](https://github.com/users/MatthiasSails/projects/1), not here. The pipeline code
-lives in the top-level code modules, each with its own README.
-
-The application runs on **two platforms side by side**: the full pipeline on an AWS Lightsail VM
-under Portainer GitOps, and the Gold serving layer (API, Dash map, landing page) on an Amazon EKS
-cluster. Why the split exists: [ADR 021](../adr/021-container-platform-and-database.md).
+The platform follows a medallion structure: Bronze (raw API responses in MongoDB Atlas), Silver
+(the flat `map1` table in Supabase Postgres), Gold (API and dashboards). It runs on two platforms:
+the full pipeline on an AWS Lightsail VM under Portainer GitOps, and the Gold serving layer (API,
+Dash map, landing page) on Amazon EKS ([ADR 021](../adr/021-container-platform-and-database.md)).
 
 | View | Section |
 |---|---|
-| Application components | [Bronze](#bronze--raw-landing-zone) · [Silver](#silver--normalized-layer) · [Gold](#gold--consumption-api--dashboards) |
+| Application components | [Bronze](#bronze-raw-landing-zone) · [Silver](#silver-the-map1-table) · [Gold](#gold-api-and-dashboards) |
 | CI/CD pipeline | [CI/CD pipeline](#cicd-pipeline) |
-| Infrastructure | [Infrastructure — VM](#infrastructure--vm) · [Infrastructure — AWS for EKS](#infrastructure--aws-for-eks) |
+| Infrastructure | [VM](#infrastructure-vm) · [AWS for EKS](#infrastructure-aws-for-eks) |
 | Kubernetes architecture | [Kubernetes (EKS)](#kubernetes-eks) |
 
-**Related:**
-- [silver-layer-er.md](silver-layer-er.md) — Silver-layer ER diagram (relational model)
-- [../adr/](../adr/) — Architecture Decision Records (why)
+Related: [silver-layer-er.md](silver-layer-er.md) (the `map1` table) and the
+[ADRs](../adr/README.md) (why the design is what it is).
 
 ---
 
-## Bronze — Raw Landing Zone
+## Bronze: raw landing zone
 
-Ingest every source **raw, untransformed** into the MongoDB Atlas landing zone. *Ingestion ≠
-modeling* (ADR 004): Bronze keeps the original payloads; the Silver model promotes only what it
-needs. Two live feeds run every Bronze cycle (`etl/bronze.py`): OpenSky `/states/all` (the
-preferred, richer source) and adsb.lol (no-auth secondary source, same geo coverage as the OpenSky
-BBOX).
+`etl/bronze.py` stores every API response unchanged in MongoDB Atlas, every 180 s
+([ADR 004](../adr/004-mongo-as-multisource-hub.md)). Two feeds: OpenSky `/states/all` (OAuth2,
+richer) and adsb.lol (no authentication, same area). A TTL index removes snapshots after 6 hours.
 
 ```mermaid
 graph LR
-    OS["OpenSky States API<br/>/states/all<br/>OAuth2 — live"]
+    OS["OpenSky States API<br/>/states/all<br/>OAuth2"]
     ADSB["adsb.lol API<br/>public REST, no auth<br/>same geo coverage as OpenSky BBOX"]
 
     OS -->|state vectors| COL["Collectors<br/>(etl/bronze.py)"]
@@ -49,24 +41,15 @@ graph LR
     style MDB fill:#FF6B35,color:#fff
 ```
 
-> adsb.lol started Bronze-only for data-quality reasons ([ADR 009](../adr/009-states-api-silver-model.md))
-> but is now also used as a Silver fallback, writing to its own `adsb_raw` collection — see Silver
-> below and [ADR 014](../adr/014-adsb-lol-silver-fallback.md).
-> The retrospective OpenSky `/flights/*` model was dropped in favour of the live States feed.
 
 ---
 
-## Silver — Normalized Layer
+## Silver: the `map1` table
 
-ETL from the Bronze landing zone into the **Silver** layer on Supabase Postgres
-(`etl/silver.py`). The ETL flattens the latest raw snapshot into a single table **`map1`** (raw
-values, no dimensions) that backs both Gold dashboards.
-
-**OpenSky is the preferred source; adsb.lol is a fallback** ([ADR 014](../adr/014-adsb-lol-silver-fallback.md)).
-`silver.py` picks whichever Bronze snapshot is freshest by `fetched_at`. In normal operation
-that's OpenSky; on the production VM, OpenSky's egress is blocked by `opensky-network.org` and its
-snapshot goes stale, so adsb.lol takes over automatically — no environment-specific branching, no
-manual failover.
+`etl/silver.py` flattens the latest Bronze snapshot into the single table `map1` (raw values, no
+dimensions) about every 20 s. It takes whichever snapshot is freshest by `fetched_at`
+([ADR 014](../adr/014-adsb-lol-silver-fallback.md)). OpenSky blocks the production VM's AWS
+address, so in production that is adsb.lol.
 
 ```mermaid
 graph LR
@@ -74,7 +57,7 @@ graph LR
     MDB2["MongoDB Atlas<br/>adsb_raw (adsb.lol)"]
     MDB1 -->|freshest wins| ETL["Python ETL<br/>(psycopg2 direct)"]
     MDB2 -->|freshest wins| ETL
-    ETL -->|write| PG["Supabase Postgres (Silver)<br/>map1 — flat live-map table"]
+    ETL -->|write| PG["Supabase Postgres (Silver)<br/>map1, flat live-map table"]
 
     style MDB1 fill:#FF6B35,color:#fff
     style MDB2 fill:#FF6B35,color:#fff
@@ -84,10 +67,9 @@ graph LR
 
 ---
 
-## Gold — Consumption (API & Dashboards)
+## Gold: API and dashboards
 
-**Two independent Gold-layer implementations run side by side**, each its own Cloudflare Tunnel
-subdomain — two parallel, fully working stacks, both reading the same `map1` table:
+Two independent implementations read the same `map1` table, each behind its own hostname:
 
 ```mermaid
 graph LR
@@ -104,31 +86,26 @@ graph LR
     style TUN fill:#475569,color:#fff
 ```
 
-> **`03-gold/dashboard`** — Streamlit, queries `map1` directly via psycopg2, deployed via
-> `deployment/dashboard.yml` (Portainer GitOps), exposed at `airline-dashboard.matthiaskoehler.com`.
-> **`03-gold-dash/`** — read-only FastAPI service (`api/`, asyncpg/Supavisor session pooler) +
-> Dash frontend (`dashboard/`, polls the API every 45s), deployed via
-> `deployment/gold-dash.yml` (Portainer GitOps), exposed at `airlive.matthiaskoehler.com` directly
-> via the Cloudflare Tunnel — no reverse proxy on the VM. Endpoint scope for both:
-> positions/aircraft/airline only — no route or delay analytics, since the live States feed has no
-> origin/destination or scheduled times.
->
-> The same `gold-api`, `gold-dashboard` and `landing` images also run on EKS, behind their own
-> Cloudflare Tunnel — see [Kubernetes (EKS)](#kubernetes-eks).
+- **`03-gold/dashboard`:** Streamlit, reads `map1` with psycopg2; VM only (`deployment/dashboard.yml`).
+- **`03-gold-dash/`:** read-only FastAPI (`api/`, asyncpg over the session pooler) and a Dash map
+  (`dashboard/`) that polls it every 45 s; on the VM (`deployment/gold-dash.yml`) and on EKS
+  ([Kubernetes](#kubernetes-eks)).
+- Both show positions, aircraft and airline only. The live state feed has no origin, destination
+  or schedule, so there are no route or delay views.
 
 ---
 
-## Deployment — VM (Portainer GitOps)
+## Deployment on the VM
 
-Data stores are **managed cloud services** (MongoDB Atlas, Supabase Postgres); every application
-service runs as a **Docker container** on a dedicated VM, deployed the same way: **Portainer
-GitOps**, auto-pulling `main`.
+The data stores are managed services. Every application service runs as a Docker container on
+the VM, one Portainer stack per compose file, pulled from `main`
+([deployment/README.md](../../deployment/README.md)).
 
 ```mermaid
 graph TB
     subgraph MANAGED["Managed cloud (data stores)"]
-        M1["MongoDB Atlas — Bronze"]
-        M2["Supabase Postgres — Silver"]
+        M1["MongoDB Atlas<br/>Bronze"]
+        M2["Supabase Postgres<br/>Silver"]
     end
     subgraph GITOPS["Portainer GitOps (deployment/*.yml, auto-pulls main)"]
         D1["adsb_dashboard (Streamlit)"]
@@ -147,24 +124,16 @@ graph TB
     style GITOPS fill:#0066CC,color:#fff
 ```
 
-- **Portainer GitOps** (`deployment/*.yml`) — every service is its own Portainer stack (`gold_api`/
-  `gold_dashboard` share one stack, `gold-dash.yml`, see [`deployment/README.md`](../../deployment/README.md)
-  for why), auto-pulled from `main`. Portainer here is purely a management view over the containers
-  (equivalent to running `docker ps`/`docker compose` by hand on the VM) — it isn't part of the
-  infrastructure itself, just how updates get rolled out.
-- **Images**: every container's image is built once by CI and pulled from GHCR — never built on
-  the VM (see [`deployment/README.md`](../../deployment/README.md)). `etl_bronze` and `etl_silver`
-  share one image (same Dockerfile, different `command:`).
+- `gold_api` and `gold_dashboard` share one stack (`gold-dash.yml`); every other service has its
+  own. The ML service (`ml_api`) is not shown.
+- CI builds every image once and pushes it to GHCR; the VM only pulls. `etl_bronze` and
+  `etl_silver` run the same image with different commands.
 
 ---
 
-## Infrastructure — VM
+## Infrastructure: VM
 
-The actual resources — data stores, compute, network — and how they connect. Independent of which
-deployment path put a given container there (see [Deployment](#deployment--vm-portainer-gitops) above). Split into two
-diagrams on purpose: one combined graph of data-store connections *and* network exposure becomes an
-unreadable tangle of crossing lines, so **data connectivity** and **network exposure** are shown
-separately.
+Which container talks to which data store, and how the services are exposed.
 
 ### Data connectivity
 
@@ -175,7 +144,7 @@ graph LR
     DASH1["Streamlit Dashboard<br/>adsb_dashboard"]
     API["FastAPI<br/>gold_api"]
     MONGO["MongoDB Atlas<br/>Bronze"]
-    SUPA["Supabase Postgres<br/>Silver — map1"]
+    SUPA["Supabase Postgres<br/>Silver, map1"]
 
     BRONZE -->|write| MONGO
     MONGO -->|read| SILVER
@@ -191,12 +160,10 @@ graph LR
     style API fill:#0066CC,color:#fff
 ```
 
-- **MongoDB Atlas** (Bronze) — written only by `etl_bronze`, via SRV connection string, read only by
-  `etl_silver`.
-- **Supabase Postgres** (Silver, `map1`) — three readers/writers, **two different connection
-  strategies** against the Direct Connection (port 5432, IPv6-only): `adsb_dashboard` and
-  `etl_silver` connect directly (both via `network_mode: host`); `gold_api` uses the **Supavisor
-  session pooler** instead (IPv4-compatible) — see `03-gold-dash/README.md`.
+- **MongoDB Atlas:** written by `etl_bronze`, read by `etl_silver`.
+- **Supabase Postgres:** `etl_silver` and `adsb_dashboard` use the IPv6-only direct connection
+  and therefore host networking; `gold_api` uses the IPv4 session pooler
+  ([03-gold-dash/README.md](../../03-gold-dash/README.md)).
 
 ### Network exposure
 
@@ -223,16 +190,14 @@ graph LR
     style EDGE fill:#475569,color:#fff
 ```
 
-- **No reverse proxy on the VM.** `cloudflared` runs with `network_mode: host`, so it reaches
-  `gold_dashboard` directly on `127.0.0.1:8050` — same pattern as the other two services, just
-  without a published port.
-- **Cloudflare Tunnel** (`cloudflared`) makes an outbound-only connection to the Cloudflare edge;
-  no inbound ports are open on the VM. The edge maps each subdomain (`airline-dashboard.`,
-  `airlive.`, `airline.`) to the matching local service.
+- `cloudflared` connects outbound to Cloudflare and runs with host networking, so it reaches
+  `gold_dashboard` on `127.0.0.1:8050`. No web port is open inbound and there is no reverse proxy.
+- Cloudflare maps each hostname (`airline-dashboard.`, `airlive.`, `airline.`) to its local
+  service ([ADR 019](../adr/019-cloudflare-tunnel-ingress.md)).
 
 ---
 
-## Infrastructure — AWS for EKS
+## Infrastructure: AWS for EKS
 
 Cluster `airline-hello` in `eu-central-1`, built by eksctl from
 [`k8s/hello/cluster.yaml`](../../k8s/hello/cluster.yaml); the Cloudflare side and the CI deploy
@@ -287,8 +252,7 @@ graph TB
   limit (17 pods on a t3.medium, 11 on a t3.small), not by CPU or memory. The images are amd64
   only, hence x86 instances.
 - **Public subnets, no NAT gateway, no load balancer.** Nodes reach the internet through the
-  internet gateway; nothing listens for inbound traffic, because `cloudflared` dials out. This
-  avoids the NAT gateway and load balancer hourly fees.
+  internet gateway; nothing listens for inbound traffic because `cloudflared` dials out.
 - **IPv4 cluster.** Supabase's direct connection is IPv6-only, so gold-api uses the IPv4 session
   pooler. The ETL, which uses the direct connection, stays on the VM.
 - **IAM access:** the CI role and the console admin reach the API server through EKS access
@@ -369,12 +333,12 @@ connection to that path:
 | Secret `gold-api-db` | created and refreshed hourly by the ExternalSecret from SSM; never in git |
 | Secret `cloudflared-token` | created by `up.sh` from the Terraform output |
 | External Secrets Operator | Helm chart 2.15.0; its ServiceAccount assumes an IAM role through Pod Identity, so no AWS key is stored in the cluster |
-| kube-prometheus-stack | Helm chart 94.2.2, cut down to three scrape jobs, 12 h retention in an `emptyDir`, no Alertmanager — see [`k8s/monitoring/README.md`](../../k8s/monitoring/README.md) |
+| kube-prometheus-stack | Helm chart 94.2.2, three scrape jobs, 12 h retention in an `emptyDir`, no Alertmanager ([`k8s/monitoring/README.md`](../../k8s/monitoring/README.md)) |
 
 - **Request path:** browser → Cloudflare → `cloudflared` pod → `gold-dashboard` Service → pod. The
   Dash server polls the API Service server-side; the API itself has no public hostname.
-- **The CI role only touches built-in kinds in `default`.** The ExternalSecret is a CRD object and
-  is applied by `up.sh` with admin rights ([`k8s/hello/gold-secret.yaml`](../../k8s/hello/gold-secret.yaml)).
+- **The CI role only touches built-in kinds in `default`.** The ExternalSecret is a custom
+  resource and is applied by `up.sh` with admin rights ([`k8s/hello/gold-secret.yaml`](../../k8s/hello/gold-secret.yaml)).
 - **Not used:** an Ingress controller (the tunnel replaces it), ConfigMaps for application
   configuration (the few settings are plain env vars in the manifests), persistent volumes.
 
@@ -382,8 +346,8 @@ connection to that path:
 
 ## CI/CD pipeline
 
-One build per commit, two ways of getting it into production: EKS is **pushed** to by GitHub
-Actions, the VM **pulls** on Portainer's 5-minute poll.
+One build per commit, two ways into production: GitHub Actions pushes to EKS, the VM pulls on
+Portainer's 5-minute poll.
 
 ```mermaid
 graph TB
@@ -424,7 +388,7 @@ graph TB
 - **Gate:** a red build or test check blocks the merge; there is no second reviewer
   ([ADR 020](../adr/020-solo-maintainer-review-gate.md)). The pipeline has no lint step and the
   unit tests cover the ETL only.
-- **No build race on EKS:** `deploy-eks.yml` starts from the *finished* main build, so the
+- **No build race on EKS:** `deploy-eks.yml` starts from the finished main build, so the
   restarted pods pull the image that was just pushed. A manifest-only change triggers it directly
   (`push` on `k8s/hello/*.yaml`).
 - **Build race on the VM:** Portainer reacts to the commit, not to the build, and can pull the
@@ -433,6 +397,6 @@ graph TB
 - **Trust boundary:** the deploy role trusts OIDC tokens from runs on `main` only, so a pull
   request cannot deploy. The rollout keeps two pods ready (`maxSurge 1`, `maxUnavailable 0`).
 - **Q environment:** on a pull request, `build-push.yml` also points the Q stacks at the PR's
-  images and `q-reset.yml` resets them after the merge. The Q VM is currently deleted, so both
-  jobs skip with a notice ([`deployment/README.md`](../../deployment/README.md#q-environment-pr-previews)).
+  images and `q-reset.yml` resets them after the merge. The Q VM is deleted, so both skip with a
+  notice ([`deployment/README.md`](../../deployment/README.md#q-environment)).
 
