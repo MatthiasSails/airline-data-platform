@@ -18,6 +18,3 @@ CLAUDE.local.md
 
 # Scratch/throwaway files, never committed
 tmp/
-
-# Local presentations may include private infrastructure details.
-/presentation/
