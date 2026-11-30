@@ -1,6 +1,7 @@
 # Architecture Decision Records (ADRs)
 
-Each ADR documents one significant decision: the context, the choice, the alternatives we considered, and the consequences. They are the single source of truth for **why** the architecture looks the way it does.
+Each ADR records one decision: its context, the choice, the alternatives considered and the
+consequences. A later decision gets a new ADR instead of a rewrite.
 
 ## Index
 
@@ -17,7 +18,7 @@ Each ADR documents one significant decision: the context, the choice, the altern
 | [009](009-states-api-silver-model.md) | Silver Model: OpenSky States as central fact; adsb.lol Bronze-only | Accepted | 2026-06-02 |
 | [010](010-repo-layout-knowledge-vs-pipeline.md) | Repo Layout: `docs/` knowledge layer + numbered pipeline phases | Accepted | 2026-06-02 |
 | [011](011-layer-named-folders-connector-abstraction-ml.md) | Layer-named folders, data-connector abstraction, ML placement | Accepted | 2026-06-10 |
-| [012](012-github-flow-branch-merge.md) | GitHub Flow — branching & merge (feature branches + squash-merge) | Accepted | 2026-06-23 |
+| [012](012-github-flow-branch-merge.md) | GitHub Flow: feature branches and squash merge | Accepted | 2026-06-23 |
 | [014](014-adsb-lol-silver-fallback.md) | adsb.lol Promoted to Silver as an Operational Fallback (OpenSky VM egress block) | Accepted | 2026-06-30 |
 | [015](015-etl-scheduling-docker-loop.md) | ETL Scheduling Stays a Docker Loop, Not systemd | Accepted | 2026-07-01 |
 | [018](018-mono-repo.md) | Mono-Repo: Application Code, Deployment Config, and Infrastructure in One Repository | Accepted | 2026-07-05 |
@@ -25,26 +26,19 @@ Each ADR documents one significant decision: the context, the choice, the altern
 | [020](020-solo-maintainer-review-gate.md) | Solo maintainer: CI replaces the second reviewer | Accepted | 2026-11-19 |
 | [021](021-container-platform-and-database.md) | Amazon EKS for the serving layer; the VM keeps the ETL, Supabase stays | Accepted | 2026-11-30 |
 
-> Numbering gaps (013, 016, 017) are ADRs still in local draft state (`*.draft.md`, gitignored) —
-> a draft reserves its number when writing starts and appears here once promoted via its own PR.
+Numbers 013, 016 and 017 are reserved for drafts that are not published yet.
 
 ## Format
 
 Each ADR follows this structure:
 
-- **Context** — what situation required a decision
-- **Decision** — what we chose
-- **Rationale** — why, including rejected alternatives
-- **Consequences** — what changes because of this decision
+- **Context:** the situation that required a decision
+- **Decision:** what was chosen
+- **Rationale:** why, including rejected alternatives
+- **Consequences:** what changes because of it
 
 ## When to write a new ADR
 
-Write one when:
-- A choice is hard to reverse (technology, architecture pattern, vendor)
-- Multiple reasonable alternatives existed
-- A future team member would ask "why did they do it that way?"
-
-Do **not** write ADRs for:
-- Reversible coding decisions (variable names, function signatures)
-- Routine library upgrades
-- Implementation details that are obvious from the code
+When a choice is hard to reverse (technology, architecture pattern, vendor), several reasonable
+alternatives existed, or a reader would ask why it was done that way. Not for reversible coding
+decisions, routine upgrades or details that the code makes obvious.

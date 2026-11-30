@@ -1,13 +1,10 @@
-# API Documentation
+# Data sources
 
-Reference docs for the data sources used by the airline data platform. All raw responses land in MongoDB (`airline_landing.*`); see [ADR 004](../adr/004-mongo-as-multisource-hub.md).
+Both live sources are polled by [etl/bronze.py](../../etl/bronze.py) every 180 s and stored
+unchanged in MongoDB Atlas, database `airlines` ([ADR 004](../adr/004-mongo-as-multisource-hub.md)).
 
-| File | Source | Status |
-|---|---|---|
-| [`airline_api_market_overview.md`](airline_api_market_overview.md) | Cross-source comparison, integration status, rejected APIs | ✅ Current |
-| [`opensky_api_doc.md`](opensky_api_doc.md) | OpenSky Network — endpoints, auth, known gotchas | ✅ Current |
-| [`adsb_lol_api_doc.md`](adsb_lol_api_doc.md) | adsb.lol — endpoints, schema, ETL notes | ✅ Current |
-
-## Not documented here
-
-- **Lufthansa Public API** — closed, no token. Decision in [ADR 004](../adr/004-mongo-as-multisource-hub.md). The Swagger spec and LH-specific docs were removed on 2026-05-18.
+| Page | Content |
+|---|---|
+| [opensky_api_doc.md](opensky_api_doc.md) | OpenSky `/states/all`: authentication, credits, fields |
+| [adsb_lol_api_doc.md](adsb_lol_api_doc.md) | adsb.lol: quota, the area endpoint, fields |
+| [airline_api_market_overview.md](airline_api_market_overview.md) | Every API and data set that was considered, and why it is used or not |

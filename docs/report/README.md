@@ -1,11 +1,14 @@
-# Project Report
+# Final presentations
 
-Home of the DataScientest final project report (Data Engineer track).
+| Bootcamp | Defense | Slides | Team |
+|---|---|---|---|
+| Data Engineer | 22 Jul 2026 | [airline-data-engineer.pdf](data-engineer/airline-data-engineer.pdf), 14 slides | Matthias Köhler, Chaithra, Pavel |
+| Cloud Engineering | 30 Nov 2026 | [airline-cloud-engineering.pdf](cloud-engineering/airline-cloud-engineering.pdf), 17 slides and 7 appendix slides | Matthias Köhler |
 
-Structure follows the DE project narrative arc (see the reference exemplars): Introduction →
-Architecture → Data Collection → Data Modeling → Data Consumption → API → Containerisation →
-Orchestration → Results → Limitations → Conclusion. The ML chapter is **not applicable** — this is a
-pure data-engineering pipeline (live OpenSky States → Bronze → Silver), so that chapter is replaced
-by deeper Silver-modeling coverage.
+**Data Engineer:** the pipeline from ingestion to dashboard in four parts (ingestion, OLTP, OLAP,
+consumption), the project workflow on GitHub, the cloud services and the security setup.
 
-_Status: to be written._
+**Cloud Engineering:** the ten requirements in order, each marked as met in July already or added
+in this bootcamp: Amazon EKS, infrastructure as code, deployment from GitHub Actions via OIDC,
+monitoring with Prometheus and Grafana. Status and evidence per requirement:
+[requirements/cloud-engineering.md](../requirements/cloud-engineering.md).

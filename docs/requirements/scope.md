@@ -1,86 +1,24 @@
-# Scope — What We Will Deliver
+# Data Engineer bootcamp: scope and result
 
-Concrete deliverables per phase, with explicit non-goals.
+The assignment set four steps and a final defense. Each row states what was planned and what the
+repository delivers. Milestone dates: [timeline.md](timeline.md).
 
-> Timeline and milestones: see [timeline.md](timeline.md).
-> Architecture and decisions: see [architecture/](../architecture/) and [adr/](../adr/).
-
----
-
-## Step 1 — Data Discovery & Organization
-**Deadline:** 20.05.2026
-
-**In scope:**
-- Live flight data collection into a MongoDB Atlas landing zone (Bronze): OpenSky `/states/all`
-  (Frankfurt bounding box, ~150×150 km) and adsb.lol ADS-B
-- OpenSky collected via a local script — external VMs block OpenSky egress (see [ADR 005](../adr/005-opensky-mongo-migration.md))
-- Cross-collection join exploration: ADS-B ↔ OpenSky via ICAO24 transponder address
-- PostgreSQL warehouse schema design (later revised to the States-centric star schema — [ADR 008](../adr/008-airline-attribution-star-schema.md) / [ADR 009](../adr/009-states-api-silver-model.md))
-- Streamlit dashboard (live)
-- UML / ERD and data-source documentation
-
-**Out of scope:**
-- Lufthansa API integration (no key available — see [ADR 004](../adr/004-mongo-as-multisource-hub.md))
-- OpenSky from the deployment VM (OpenSky blocks the VM's egress — local-only collector, see [ADR 005](../adr/005-opensky-mongo-migration.md))
-
----
-
-## Step 2 — Data Consumption & API
-**Deadline:** 10.06.2026
-
-**In scope:**
-- FastAPI backend with `/states`, `/aircraft`, `/airlines`, `/airports` endpoints (no route/delay endpoints — see [ADR 009](../adr/009-states-api-silver-model.md))
-- ETL pipeline: MongoDB raw → PostgreSQL curated
-- IATA ↔ ICAO mapping table (from OurAirports.com)
-- Dashboard reads from FastAPI (not directly from DBs)
-
-**Out of scope:**
-- Production-grade ML model — mentor approved skipping or using Kaggle dataset
-
----
-
-## Step 3 — Automation & Pipelines
-**Deadline:** 16.06.2026
-
-**In scope:**
-- Scheduled ADS-B collection (cron or Airflow)
-- Batch ETL pipeline scheduled
-- Documentation of pipeline operations
-
-**Out of scope (unless time permits):**
-- Kafka streaming (only if MVP is stable)
-
----
-
-## Step 4 — Deployment & Frontend
-**Deadline:** 02.07.2026
-
-**In scope:**
-- Docker Compose stacks for the app services (dashboard, ETL, API, landing) via Portainer GitOps — MongoDB Atlas and Supabase Postgres are managed, not containerized
-- CI pipeline: lint + unit tests + Docker build (`ci.yaml`)
-- Release pipeline: + DockerHub push on `main` (`release.yaml`)
-- Unit tests for API code
-
----
-
-## Final Defense
-**Deadline:** 20.07.2026
-
-**In scope:**
-- Architecture presentation (why MongoDB + PostgreSQL, ETL strategy, automation)
-- Live demo of dashboard + API
-- Defense of design decisions (see [adr/](../adr/))
-
----
-
-## Project-Wide Non-Goals
-
-These were considered and explicitly excluded:
-
-| Non-goal | Why | Reference |
+| Step | Planned | Delivered |
 |---|---|---|
-| Machine learning as a core feature | Mentor: ML performance not evaluated | [ADR 004](../adr/004-mongo-as-multisource-hub.md) |
-| Lufthansa API as data source | No API key available; Liora cannot provide | [ADR 004](../adr/004-mongo-as-multisource-hub.md) |
-| ~~Kubernetes deployment~~ | Docker Compose was sufficient for the first bootcamp's MVP. **Lifted 2026-11-20:** a container orchestrator (ECS or EKS) is the goal of the second bootcamp (Cloud Engineering) | [CLAUDE.md](../../CLAUDE.md) |
-| Real-time Kafka streaming | Only if MVP is stable and time permits | — |
-| Neo4j route graph | Out of scope; mentioned as future extension | — |
+| 1. Data discovery (20 May 2026) | Live flight data into a raw landing zone; warehouse schema; ERD and source documentation | OpenSky `/states/all` and adsb.lol into MongoDB Atlas ([ADR 003](../adr/003-dual-stream.md), [ADR 004](../adr/004-mongo-as-multisource-hub.md)); star schema designed ([ADR 008](../adr/008-airline-attribution-star-schema.md)); [data-sources/](../data-sources/README.md) |
+| 2. API and consumption (10 Jun 2026) | ETL from MongoDB to Postgres; FastAPI; a dashboard that reads from the API | `etl/silver.py` into `map1`; FastAPI with `/health` and `/aircraft/current`; Dash map on the API, plus a Streamlit map ([03-gold-dash/](../../03-gold-dash/README.md)) |
+| 3. Automation (16 Jun 2026) | Scheduled collection and ETL | Docker loops with restart policies and health checks, no cron or Airflow ([ADR 015](../adr/015-etl-scheduling-docker-loop.md)) |
+| 4. Deployment (2 Jul 2026) | Containers, CI/CD, frontend | One Portainer GitOps stack per service on a Lightsail VM; GitHub Actions build all images into GHCR; Cloudflare Tunnel ingress ([ADR 019](../adr/019-cloudflare-tunnel-ingress.md)) |
+| Final defense (22 Jul 2026) | Architecture presentation, live demo | [Slides](../report/README.md) |
+
+Not delivered in this bootcamp: the dimension tables of the star schema, the IATA to ICAO mapping,
+API endpoints beyond aircraft positions, and unit tests for the pipeline (added in the Cloud
+Engineering bootcamp; the ML service had its own tests).
+
+## Non-goals
+
+| Non-goal | Reason |
+|---|---|
+| Machine learning as a core feature | The mentor did not grade ML performance ([ADR 004](../adr/004-mongo-as-multisource-hub.md)); a delay model on a Kaggle data set exists anyway in [ml/](../../ml/README.md) |
+| Lufthansa API | No API key was available ([ADR 004](../adr/004-mongo-as-multisource-hub.md)) |
+| Kafka streaming, Neo4j route graph | Beyond the scope of the MVP |

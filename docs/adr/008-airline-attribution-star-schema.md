@@ -128,7 +128,7 @@ GROUP BY al.name;
 | Airline FK lives on | `dim_aircraft` | `fact_states` |
 | Join hops fact→airline | 2 | 1 |
 | Airline meaning | registered operator of airframe | **operating airline of the flight** |
-| Callsign fallback | ❌ impossible | ✅ built into resolution |
+| Callsign fallback | impossible | built into resolution |
 | Extra fact column | none | `airline_icao` (varchar_3, negligible) |
 | ETL work | none extra | resolve per row |
 | Kimball orthodoxy | discouraged | preferred |

@@ -1,85 +1,54 @@
 # OpenSky Network API
 
-Free real-time and historical flight data based on ADS-B signals.
-
-- Website: https://opensky-network.org
-- No official Swagger spec available
-- Auth: OAuth2 Client Credentials Flow
+Live aircraft state vectors from the OpenSky ADS-B network, <https://opensky-network.org>.
+Stored in the collection `states_all`.
 
 ## Authentication
 
-Token endpoint:
+OAuth2 client credentials. `etl/bronze.py` requests a token and sends it as
+`Authorization: Bearer <token>`:
+
 ```
 POST https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token
-Body: grant_type=client_credentials&client_id=...&client_secret=...
+grant_type=client_credentials&client_id=…&client_secret=…
 ```
 
-Use the returned `access_token` as `Authorization: Bearer <token>` header.
+`OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` come from the stack environment.
 
-## Credit Limits
+## Credits
 
-| Account type | Credits/day |
+| Account type | Credits per day |
 |---|---|
 | Anonymous | 400 |
 | Registered | 4,000 |
 | Data feeder | 8,000 |
 
-Credits remaining: `X-Rate-Limit-Remaining` response header.
+A request costs credits by area: the project's box of about 50 square degrees costs 2, a global
+request 4. The response header `X-Rate-Limit-Remaining` shows what is left.
 
-## Endpoints Used
+## Endpoint used
 
-### Departures
 ```
-GET /api/flights/departure?airport={ICAO}&begin={unix}&end={unix}
+GET https://opensky-network.org/api/states/all?lamin=47&lamax=52&lomin=5&lomax=15
 ```
-Returns flights that departed from airport in time window (max 7 days).
 
-### Arrivals
-```
-GET /api/flights/arrival?airport={ICAO}&begin={unix}&end={unix}
-```
-Returns flights that arrived at airport in time window (max 7 days).
+The box spans 47° to 52° north and 5° to 15° east. The response holds a time stamp and a list of
+state vectors; each is a positional array. `etl/silver.py` uses these fields:
 
-### Flight by Aircraft
-```
-GET /api/flights/aircraft?icao24={icao24}&begin={unix}&end={unix}
-```
-Returns all flights for a specific aircraft (max 30 days).
+| Field | Meaning |
+|---|---|
+| `icao24` | transponder address, 6 hex digits |
+| `callsign` | call sign, may be empty |
+| `time_position` | Unix time of the last position |
+| `longitude`, `latitude` | position in degrees |
+| `on_ground` | true when on the ground |
+| `true_track` | track over ground, degrees clockwise from north |
+| `vertical_rate` | m/s, positive when climbing |
 
-## Response Fields (Flights)
+## Restrictions
 
-| Field | Type | Description |
-|---|---|---|
-| `icao24` | str | Aircraft ICAO24 transponder address |
-| `callsign` | str | Flight callsign (e.g. "EWG1R") |
-| `firstSeen` | int | Unix timestamp departure |
-| `lastSeen` | int | Unix timestamp arrival |
-| `estDepartureAirport` | str | ICAO code departure airport |
-| `estArrivalAirport` | str | ICAO code arrival airport |
-| `estDepartureAirportHorizDistance` | int | Horizontal distance to departure airport (m) |
-| `estArrivalAirportHorizDistance` | int | Horizontal distance to arrival airport (m) |
-
-## Notes
-
-- Airport codes are **ICAO** format (4 letters), not IATA (3 letters)
-  - EDDB = Berlin Brandenburg (BER in IATA)
-  - EDDM = Munich (MUC in IATA)
-- Time windows must not exceed 7 days per request
-
-## Known API Gotchas
-
-### HTTP 404 = no results (not an error)
-
-Both `/flights/departure` and `/flights/arrival` return **HTTP 404** when no flights exist
-for the requested airport + time window. This is not an error — treat it as an empty list.
-
-The retrospective `/flights/*` client was retired (ADR 009); it returned 404 for empty airport/time windows, handled as an empty list. The live `/states/all` collector has no such per-window 404.
-
-### Arrivals data has a processing lag
-
-Arrival data is processed significantly slower than departure data. For recent time windows
-(< ~6 hours ending now), `/flights/arrival` frequently returns 404 (= 0 results) even when
-flights have clearly landed. Departures for the same window are usually complete.
-
-**Recommendation:** Use at least a **24–30 hour look-back window** to get reliable arrivals data.
-Collecting with `--hours 6` will almost always yield 0 arrivals for current data.
+- OpenSky does not answer requests from AWS address ranges, so the production VM cannot reach
+  it. `OPENSKY_ENABLED=false` in the stack environment skips the call; Silver then uses adsb.lol
+  ([ADR 014](../adr/014-adsb-lol-silver-fallback.md)).
+- The `/flights/*` endpoints (departures, arrivals per airport) are not used: they describe
+  completed flights, not live positions ([ADR 009](../adr/009-states-api-silver-model.md)).

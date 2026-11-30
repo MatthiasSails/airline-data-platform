@@ -104,11 +104,11 @@ adsb.lol API (ICAO24)    →  MongoDB raw landing zone
 ## Consequences
 
 **Phase 2 Deliverables (updated):**
-- adsb.lol collector module (`collectors/adsb_collector.py`) ✅
-- MongoDB schema and connector (`db/mongo/connector.py`) ✅
-- Streamlit dashboard on Liora VM (`04-dashboard/adsb-dashboard/`) ✅
-- ETL pipeline for raw ADS-B flattening ⏳
-- IATA ↔ ICAO mapping table ⏳
+- adsb.lol collector module (`collectors/adsb_collector.py`): built
+- MongoDB schema and connector (`db/mongo/connector.py`): built
+- Streamlit dashboard on Liora VM (`04-dashboard/adsb-dashboard/`): built
+- ETL pipeline for raw ADS-B flattening: open
+- IATA ↔ ICAO mapping table: open
 
 **Tech Stack Addition:**
 - No new external dependency (adsb.lol is HTTP REST, same as OpenSky)

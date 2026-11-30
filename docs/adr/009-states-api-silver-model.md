@@ -33,7 +33,7 @@ with the data the project had been collecting:
    it is **not promoted** into the Silver model. *Ingestion ≠ modeling* (ADR 004).
 3. **Dimensions (all verified against the real sources):**
    - `dim_aircraft` ← OpenSky `aircraftDatabase.csv` (free; icao24 → registration/type/operator).
-   - `dim_airlines` ← OpenFlights `airlines.dat` (free, ODbL; ⚠ snapshot stale since 2017).
+   - `dim_airlines` ← OpenFlights `airlines.dat` (free, ODbL; snapshot stale since 2017).
    - `dim_airports` ← OurAirports `airports.csv` (public domain) — **standalone reference, unjoined**.
 4. **No `fact_delays` / `fact_flights`.** Delay analytics needs scheduled vs. actual times, which no
    chosen live source provides; origin/destination ("from/to") is therefore **unknown** in Silver

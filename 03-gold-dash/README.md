@@ -1,7 +1,7 @@
 # Frankfurt Airport Live Traffic Dashboard
 
-Read-only FastAPI service + Dash dashboard for live Frankfurt-area aircraft positions, sourced from
-a `map1` table already populated by an external OpenSky poller in Supabase Postgres.
+Read-only FastAPI service and Dash map for live aircraft positions around Frankfurt. Both read the
+`map1` table in Supabase Postgres, which the Silver ETL ([etl/silver.py](../etl/silver.py)) refreshes.
 
 ## Repository structure
 
@@ -12,8 +12,8 @@ docker-compose.local.yml    Local development compose file
 .env.example          Template for the Supabase connection string
 ```
 
-Production deployment config lives in [`../deployment/gold-dash.yml`](../deployment/gold-dash.yml)
-(Portainer GitOps stack), not in this directory — see [Deployment](#2-deployment) below.
+Production runs from [`../deployment/gold-dash.yml`](../deployment/gold-dash.yml) on the VM and
+from [`../k8s/hello/gold.yaml`](../k8s/hello/gold.yaml) on EKS; see [Deployment](#2-deployment).
 
 ## 1. Local setup
 
@@ -30,11 +30,10 @@ Production deployment config lives in [`../deployment/gold-dash.yml`](../deploym
    DATABASE_URL=postgresql+asyncpg://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
    ```
 
-   Do **not** use the direct `db.<project-ref>.supabase.co` host — it's IPv6-only since early
-   2024, and most Docker hosts (including Docker Desktop) have no outbound IPv6 route, which
-   surfaces as `OSError: [Errno 101] Network is unreachable` from inside the `api` container.
-   The session pooler is IPv4-compatible and, unlike the transaction pooler, supports the
-   persistent long-lived connections this app uses.
+   Do not use the direct `db.<project-ref>.supabase.co` host: it is IPv6-only, and Docker
+   networks have no IPv6 route (`OSError: [Errno 101] Network is unreachable`). The session
+   pooler is reachable over IPv4 and, unlike the transaction pooler, keeps the long-lived
+   connections this app uses.
 
 2. Build and run both services:
 
@@ -52,13 +51,13 @@ Production deployment config lives in [`../deployment/gold-dash.yml`](../deploym
 ### Running without Docker (optional, for fast iteration)
 
 ```bash
-# Terminal 1 — API
+# Terminal 1: API
 cd api
 pip install -r requirements.txt
 set DATABASE_URL=postgresql+asyncpg://...   # PowerShell: $env:DATABASE_URL = "..."
 uvicorn main:app --reload --port 8000
 
-# Terminal 2 — Dashboard
+# Terminal 2: Dashboard
 cd dashboard
 pip install -r requirements.txt
 python app.py
@@ -68,25 +67,13 @@ The dashboard defaults `API_BASE_URL` to `http://127.0.0.1:8000` when not runnin
 
 ## 2. Deployment
 
-Both containers are a Portainer GitOps stack (`airline-gold-dash`,
-[`../deployment/gold-dash.yml`](../deployment/gold-dash.yml)) — same mechanism as every other
-service, see [`deployment/README.md`](../deployment/README.md) for the shared conventions. Nothing
-manual runs on the VM for this service.
-
-- **Images** are built and pushed to GHCR by
-  [`../.github/workflows/build-push.yml`](../.github/workflows/build-push.yml) on every push to
-  `main` that touches `api/` or `dashboard/` — Portainer only pulls (`pull_policy: always`), it
-  never builds from source on the VM.
-- **`DATABASE_URL`** is set in Portainer's stack environment variables, not from a `.env` file —
-  same Supavisor session pooler connection string as local dev (see above). The Direct Connection
-  host still doesn't work here (IPv6-only); this stack stays on the default bridge network for
-  that reason, unlike `dashboard.yml`/`silver.yml` which need `network_mode: host`.
-- **Both `api` and `dashboard` publish only to `127.0.0.1`** — not reachable from outside the VM
-  directly. Public access goes through the Cloudflare Tunnel (`cloudflared`, its own stack,
-  running with `network_mode: host`), whose ingress routes `airlive.<domain>` straight to
-  `http://localhost:8050`. No reverse proxy runs on the VM for this service.
-- **Updating**: push to `main` — CI rebuilds the changed image(s), Portainer picks up the new
-  compose file and image on its next poll (or "Pull and redeploy").
+- **Images:** [`build-push.yml`](../.github/workflows/build-push.yml) builds `airline-gold-api`
+  and `airline-gold-dashboard` on every change to `api/` or `dashboard/`.
+- **VM:** Portainer stack `airline-gold-dash`; `DATABASE_URL` (the session pooler string) is set
+  in the stack's environment. Both containers publish to `127.0.0.1` only; the Cloudflare Tunnel
+  routes the public hostname to `localhost:8050`. Conventions: [deployment/README.md](../deployment/README.md).
+- **EKS:** [`deploy-eks.yml`](../.github/workflows/deploy-eks.yml) applies `k8s/hello/gold.yaml`
+  after each build of `main`; the database URL comes from SSM through External Secrets.
 
 ## 3. Notes
 
