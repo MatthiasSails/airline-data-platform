@@ -1,7 +1,4 @@
-# Image is built and pushed to GHCR by ../.github/workflows/build-push.yml (job landing-q) on
-# every push to main that touches services/landing-q/ — Portainer only pulls, it doesn't
-# build. Deliberately a separate image from landing.yml/airline-landing, not the same image reused
-# with runtime templating — Q's landing page has different branding and links at q-* hostnames.
+# q-landing: Q's start page, a separate image because its links point at the Q hostnames.
 services:
   landing-page:
     image: ghcr.io/matthiassails/airline-landing-q:${IMAGE_TAG:-latest}
